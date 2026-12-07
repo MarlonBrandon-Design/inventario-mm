@@ -15,6 +15,11 @@ public class Merma extends MovimientoInventario {
         setTipo(TipoMovimiento.MERMA);
     }
 
+    /** RF-14: la merma excede la tolerancia parametrizada (1 % a 3 %) y exige justificacion. */
+    public boolean excedeTolerancia(BigDecimal tolerancia) {
+        return porcentaje != null && porcentaje.compareTo(tolerancia) > 0;
+    }
+
     public CausaMerma getCausa() { return causa; }
     public void setCausa(CausaMerma causa) { this.causa = causa; }
     public BigDecimal getPorcentaje() { return porcentaje; }

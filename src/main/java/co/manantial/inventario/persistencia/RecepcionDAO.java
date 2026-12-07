@@ -19,9 +19,9 @@ public class RecepcionDAO {
             JOIN proveedor pr ON pr.id = r.proveedor_id JOIN usuario u ON u.id = r.usuario_id""";
 
     private static final RowMapper<RecepcionMercancia> MAPA = (rs, i) -> new RecepcionMercancia(rs.getLong("id"),
-            Bd.largo(rs, "orden_compra_id"), rs.getLong("proveedor_id"), rs.getString("proveedor_nombre"),
+            ConexionBD.largo(rs, "orden_compra_id"), rs.getLong("proveedor_id"), rs.getString("proveedor_nombre"),
             rs.getString("numero_documento"), rs.getLong("usuario_id"), rs.getString("nombre_usuario"),
-            Bd.fechaHora(rs, "fecha"), rs.getBigDecimal("total"), rs.getBoolean("con_novedad"), null);
+            ConexionBD.fechaHora(rs, "fecha"), rs.getBigDecimal("total"), rs.getBoolean("con_novedad"), null);
 
     private final JdbcTemplate jdbc;
 
@@ -36,7 +36,7 @@ public class RecepcionDAO {
     }
 
     public long insertar(Long ordenId, long proveedorId, String numeroDocumento, long usuarioId) {
-        return Bd.insertar(jdbc, "INSERT INTO recepcion_mercancia (orden_compra_id, proveedor_id, numero_documento, usuario_id) VALUES (?,?,?,?)",
+        return ConexionBD.insertar(jdbc, "INSERT INTO recepcion_mercancia (orden_compra_id, proveedor_id, numero_documento, usuario_id) VALUES (?,?,?,?)",
                 ordenId, proveedorId, numeroDocumento, usuarioId);
     }
 
@@ -46,7 +46,7 @@ public class RecepcionDAO {
 
     public void insertarNota(long recepcionId, long productoId, BigDecimal facturada, BigDecimal recibida, BigDecimal diferencia,
                              BigDecimal valor, String motivo) {
-        Bd.insertar(jdbc, """
+        ConexionBD.insertar(jdbc, """
                 INSERT INTO nota_rechazo_parcial (recepcion_id, producto_id, cantidad_facturada, cantidad_recibida, diferencia,
                   valor_diferencia, motivo) VALUES (?,?,?,?,?,?,?)""",
                 recepcionId, productoId, facturada, recibida, diferencia, valor, motivo);
@@ -67,6 +67,6 @@ public class RecepcionDAO {
                 (rs, i) -> new NotaRechazoParcial(rs.getLong("id"), rs.getLong("recepcion_id"), rs.getLong("producto_id"),
                         rs.getString("nombre"), rs.getBigDecimal("cantidad_facturada"), rs.getBigDecimal("cantidad_recibida"),
                         rs.getBigDecimal("diferencia"), rs.getBigDecimal("valor_diferencia"), rs.getString("motivo"),
-                        Bd.fechaHora(rs, "fecha")), recepcionId);
+                        ConexionBD.fechaHora(rs, "fecha")), recepcionId);
     }
 }

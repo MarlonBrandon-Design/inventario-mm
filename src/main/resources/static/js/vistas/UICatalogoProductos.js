@@ -65,8 +65,8 @@ function formulario(p, categorias, proveedores, lista, recargar) {
         <label>${t('categoria')}<select name="categoriaId" required>${categorias.filter(c => c.activa).map(c => `<option value="${c.id}" ${sel(c.id, p?.categoriaId)}>${esc(c.nombre)}</option>`).join('')}</select></label>
         <label>${t('proveedor')}<select name="proveedorId"><option value="">—</option>${proveedores.map(x => `<option value="${x.id}" ${sel(x.id, p?.proveedorId)}>${esc(x.nombre)}</option>`).join('')}</select></label>
         <label>${t('unidad')}<select name="unidadMedida">${['UNIDAD', 'KG', 'L'].map(u => `<option ${sel(u, p?.unidadMedida ?? 'UNIDAD')}>${u}</option>`).join('')}</select></label>
-        <div><label class="check"><input type="checkbox" name="aGranel" ${p?.aGranel ? 'checked' : ''}> Se vende a granel (por peso, 3 decimales)</label>
-          <label class="check"><input type="checkbox" name="perecedero" ${p?.perecedero ? 'checked' : ''}> Perecedero</label></div>
+        <div><label class="check"><input type="checkbox" name="esFraccionado" ${p?.esFraccionado ? 'checked' : ''}> Se vende a granel (por peso, 3 decimales)</label>
+          <label class="check"><input type="checkbox" name="esPerecedero" ${p?.esPerecedero ? 'checked' : ''}> Perecedero</label></div>
         <label>${t('precioCompra')}<input type="number" name="precioCompra" min="1" step="1" required value="${p?.precioCompra ?? ''}"></label>
         <label>${t('precioVenta')}<input type="number" name="precioVenta" min="1" step="1" required value="${p?.precioVenta ?? ''}"></label>
         <label>${t('stockMin')}<input type="number" name="stockMinimo" min="0" step="0.001" required value="${p?.stockMinimo ?? 0}"></label>

@@ -2,10 +2,10 @@
 import { get, post } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, pesos, cant, unidad, aviso, mostrarError, abrirModal, cerrarModal, modalAbierto, confirmar, imprimir } from '../ui.js';
-import { abrirMerma } from './merma.js';
+import { abrirMerma } from './UIRegistroMerma.js';
 
 export async function render(cont, ctx) {
-  let carrito = [];          // { productoId, nombre, codigo, unidadMedida, aGranel, cantidad, precioUnitario, subtotal }
+  let carrito = [];          // { productoId, nombre, codigo, unidadMedida, esFraccionado, cantidad, precioUnitario, subtotal }
   let seleccionado = null;   // producto elegido para agregar
   let resultados = [];
   let ventaPendiente = null; // venta creada en estado PENDIENTE esperando pago
@@ -71,7 +71,7 @@ export async function render(cont, ctx) {
     resultados = [];
     pintarResultados();
     mensaje('');
-    const granel = p.aGranel;
+    const granel = p.esFraccionado;
     $('#pos-seleccion').innerHTML = `<div class="seleccion">
       <h3>${esc(p.nombre)} <small class="sub">${pesos(p.precioVenta)} / ${unidad(p.unidadMedida)}</small></h3>
       <div class="fila">
@@ -163,7 +163,7 @@ export async function render(cont, ctx) {
       <div class="medios"><button class="btn secundario activo" data-medio="EFECTIVO">${t('efectivo')} <kbd>E</kbd></button>
         <button class="btn secundario" data-medio="TRANSFERENCIA">${t('transferencia')} <kbd>T</kbd></button></div>
       <form id="form-pago" class="rejilla" style="margin-top:12px">
-        <div id="campo-efectivo"><label>${t('recibido')}<input type="number" name="montoRecibido" min="0" step="50" inputmode="numeric" autofocus></label>
+        <div id="campo-efectivo"><label>${t('recibido')}<input type="number" name="valorRecibido" min="0" step="50" inputmode="numeric" autofocus></label>
           <p>${t('cambio')}: <span class="cambio" id="cambio">${pesos(0)}</span></p>
           <div class="fila" id="billetes"></div></div>
         <div id="campo-transf" hidden><label>${t('referencia')}<input name="referencia" maxlength="60" autocomplete="off"></label></div>
@@ -171,7 +171,7 @@ export async function render(cont, ctx) {
         <div class="acciones"><button type="button" class="btn secundario" id="anular">${t('cancelarVenta')}</button>
           <button class="btn primario grande">${t('confirmarPago')} ⏎</button></div>
       </form></div>`, { alCerrar: () => { if (!pagada) anularPendiente(); } });
-    const recibido = m.querySelector('[name=montoRecibido]');
+    const recibido = m.querySelector('[name=valorRecibido]');
     const billetes = [total, Math.ceil(total / 1000) * 1000, Math.ceil(total / 10000) * 10000, 50000, 100000]
       .filter((v, i, a) => v >= total && a.indexOf(v) === i).slice(0, 4);
     m.querySelector('#billetes').innerHTML = billetes.map(b => `<button type="button" class="btn secundario peq" data-billete="${b}">${pesos(b)}</button>`).join('');
@@ -196,7 +196,7 @@ export async function render(cont, ctx) {
       ev.preventDefault();
       try {
         const venta = await post(`/ventas/${ventaPendiente.id}/pago`, {
-          medio, montoRecibido: medio === 'EFECTIVO' ? Number(recibido.value || 0) : null,
+          medio, valorRecibido: medio === 'EFECTIVO' ? Number(recibido.value || 0) : null,
           referencia: medio === 'TRANSFERENCIA' ? m.querySelector('[name=referencia]').value : null
         });
         pagada = true;
@@ -260,7 +260,7 @@ export function reciboHtml(v) {
       <tr><td>${cant(d.cantidad)} ${unidad(d.unidadMedida)} x ${pesos(d.precioUnitario)}</td><td style="text-align:right">${pesos(d.subtotal)}</td></tr>`).join('')}
     </table><hr><p><strong>TOTAL: ${pesos(v.total)}</strong></p>
     <p>Medio de pago: ${esc(p.medio || '')}</p>
-    ${p.medio === 'EFECTIVO' ? `<p>Recibido: ${pesos(p.montoRecibido)}</p><p>Cambio: ${pesos(p.cambio)}</p>` : ''}
+    ${p.medio === 'EFECTIVO' ? `<p>Recibido: ${pesos(p.valorRecibido)}</p><p>Cambio: ${pesos(p.cambio)}</p>` : ''}
     ${p.referencia ? `<p>Referencia: ${esc(p.referencia)}</p>` : ''}
     <p>Estado: ${esc(v.estado)}</p><hr><p class="c">¡Gracias por su compra!</p></div>`;
 }

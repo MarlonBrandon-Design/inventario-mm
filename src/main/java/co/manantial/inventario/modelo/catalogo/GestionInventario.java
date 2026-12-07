@@ -69,7 +69,7 @@ public class GestionInventario {
         if (cantidad.stripTrailingZeros().scale() > DECIMALES) {
             throw new NegocioException("DATOS_INVALIDOS", "El peso o cantidad admite maximo 3 decimales (0.001).");
         }
-        if (!p.aGranel() && p.unidadMedida() == UnidadMedida.UNIDAD && cantidad.stripTrailingZeros().scale() > 0) {
+        if (!p.esFraccionado() && p.unidadMedida() == UnidadMedida.UNIDAD && cantidad.stripTrailingZeros().scale() > 0) {
             throw new NegocioException("DATOS_INVALIDOS", p.nombre() + " se vende por unidad: digite una cantidad entera.");
         }
         return cantidad.setScale(DECIMALES, RoundingMode.HALF_UP);
@@ -156,7 +156,7 @@ public class GestionInventario {
      * segun el factor de conversion. El lote del hijo hereda la fecha de vencimiento del padre.
      */
     @Transactional
-    public Map<String, Object> abrirEmpaquePadre(long hijoId, long usuarioId) {
+    public Map<String, Object> abrirEmpaque(long hijoId, long usuarioId) {
         Producto hijo = productoBloqueado(hijoId);
         if (hijo.productoPadreId() == null || hijo.factorConversion() == null) {
             throw new NegocioException("REGLA_PADRE_HIJO", hijo.nombre() + " no tiene un empaque padre configurado.");
@@ -178,7 +178,7 @@ public class GestionInventario {
         salida.setStockResultante(stockPadre);
         movimientoDAO.insertar(salida);
 
-        BigDecimal costoHijo = lotePadre.costoUnitario().divide(hijo.factorConversion(), 2, RoundingMode.HALF_UP);
+        BigDecimal costoHijo = hijo.calcularCostoReal(lotePadre.costoUnitario());
         Lote nuevo = ingresarLote(hijo.id(), lotePadre.codigoLote() + "-F", lotePadre.fechaVencimiento(), hijo.factorConversion(),
                 costoHijo, null, TipoMovimiento.APERTURA_HIJO, ref, "Fraccionamiento de 1 " + padre.nombre(), usuarioId);
         evaluador.evaluarProducto(padre.id());
@@ -205,7 +205,9 @@ public class GestionInventario {
         }
         BigDecimal tolerancia = parametroDAO.decimal(ParametroDAO.TOLERANCIA_MERMA, "2");
         BigDecimal porcentaje = cant.multiply(BigDecimal.valueOf(100)).divide(p.stockActual(), 3, RoundingMode.HALF_UP);
-        boolean supera = porcentaje.compareTo(tolerancia) > 0;
+        Merma propuesta = new Merma();
+        propuesta.setPorcentaje(porcentaje);
+        boolean supera = propuesta.excedeTolerancia(tolerancia);
         String just = justificacion == null ? null : justificacion.trim();
         if (supera && (just == null || just.length() < 5)) {
             throw new NegocioException("REQUIERE_JUSTIFICACION", "La merma es " + porcentaje.stripTrailingZeros().toPlainString()

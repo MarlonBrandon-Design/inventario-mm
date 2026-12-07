@@ -16,9 +16,9 @@ public class LoteDAO {
     private static final String SELECT = "SELECT l.*, p.nombre AS producto_nombre FROM lote l JOIN producto p ON p.id = l.producto_id";
 
     private static final RowMapper<Lote> MAPA = (rs, i) -> new Lote(rs.getLong("id"), rs.getLong("producto_id"),
-            rs.getString("producto_nombre"), rs.getString("codigo_lote"), Bd.fecha(rs, "fecha_vencimiento"),
+            rs.getString("producto_nombre"), rs.getString("codigo_lote"), ConexionBD.fecha(rs, "fecha_vencimiento"),
             rs.getBigDecimal("cantidad_inicial"), rs.getBigDecimal("cantidad_disponible"), rs.getBigDecimal("costo_unitario"),
-            Bd.fechaHora(rs, "fecha_ingreso"), Bd.largo(rs, "recepcion_id"));
+            ConexionBD.fechaHora(rs, "fecha_ingreso"), ConexionBD.largo(rs, "recepcion_id"));
 
     private final JdbcTemplate jdbc;
 
@@ -28,7 +28,7 @@ public class LoteDAO {
 
     public long insertar(long productoId, String codigoLote, LocalDate vencimiento, BigDecimal cantidad,
                          BigDecimal costoUnitario, Long recepcionId) {
-        return Bd.insertar(jdbc, """
+        return ConexionBD.insertar(jdbc, """
                 INSERT INTO lote (producto_id, codigo_lote, fecha_vencimiento, cantidad_inicial, cantidad_disponible,
                                   costo_unitario, recepcion_id) VALUES (?,?,?,?,?,?,?)""",
                 productoId, codigoLote, vencimiento, cantidad, cantidad, costoUnitario, recepcionId);
@@ -65,7 +65,7 @@ public class LoteDAO {
     public java.util.Map<Long, LocalDate> proximoVencimientoPorProducto() {
         java.util.Map<Long, LocalDate> mapa = new java.util.HashMap<>();
         jdbc.query("SELECT producto_id, MIN(fecha_vencimiento) AS f FROM lote WHERE cantidad_disponible > 0 GROUP BY producto_id",
-                rs -> { mapa.put(rs.getLong("producto_id"), Bd.fecha(rs, "f")); });
+                rs -> { mapa.put(rs.getLong("producto_id"), ConexionBD.fecha(rs, "f")); });
         return mapa;
     }
 

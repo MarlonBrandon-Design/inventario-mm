@@ -2,7 +2,7 @@
 import { get } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, pesos, fecha, hoyISO, tabla, abrirModal, imprimir } from '../ui.js';
-import { reciboHtml } from './pos.js';
+import { reciboHtml } from './UIPuntoVenta.js';
 
 export async function render(cont, ctx) {
   cont.innerHTML = `<h1>${ctx.esAdmin ? t('ventas') : t('misVentas')}</h1>

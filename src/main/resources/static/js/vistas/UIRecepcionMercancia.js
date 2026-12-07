@@ -67,7 +67,7 @@ export async function render(cont, ctx) {
   $('#prov').onchange = () => {
     const pid = Number($('#prov').value);
     $('#orden').innerHTML = '<option value="">Sin orden</option>' + ordenes
-      .filter(o => o.proveedorId === pid && (o.estado === 'ENVIADA' || o.estado === 'BORRADOR'))
+      .filter(o => o.proveedorId === pid && o.estado === 'PENDIENTE')
       .map(o => `<option value="${o.id}">Orden #${o.id} · ${pesos(o.total)}</option>`).join('');
   };
   $('#orden').onchange = async () => {

@@ -72,13 +72,14 @@ Navegador (Vista)  --HTTPS + JSON-->  Controlador  -->  Modelo (4 paquetes)  -->
 
 | Capa / paquete UML | Código |
 |---|---|
-| **Vista** (UILogin, UIPuntoVenta, UIRegistroMerma, UICatalogoProductos, UIInventario, UIOrdenCompra, UIRecepcionMercancia, UIAlertas, UIReportes) | `src/main/resources/static/` (`js/vistas/*.js`) |
+| **Vista** (UILogin, UIPanelAdministrador, UIPanelTendero, UIPuntoVenta, UIRegistroMerma, UICatalogoProductos, UIInventario, UIOrdenCompra, UIRecepcionMercancia, UIAlertas, UIReportes, UIHistorialVentas, UIGestionUsuarios, UIBitacora, UIParametros) | `src/main/resources/static/` (`js/vistas/*.js`) |
 | **Controlador** (ControlAcceso, ControlVenta + ControlPago, ControlCatalogo, ControlInventario + ControlMerma, ControlCompra + ControlRecepcion, ControlAlertas + ControlReportes) | `controlador/` |
+| **Configuración transversal** (InterceptorSeguridad, RequiereRol, Sesion, ManejadorErrores, NegocioException, CertificadoHttps) | `config/` |
 | **Modelo · Usuarios y Accesos** (Usuario, Rol, BitacoraAuditoria) | `modelo/usuarios/` |
 | **Modelo · Catálogo e Inventario** (Producto, Categoria, Lote, MovimientoInventario, Merma ← hereda, Alerta) | `modelo/catalogo/` |
-| **Modelo · Ventas y Recaudo** (Venta, DetalleVenta, Pago, MedioPago, EstadoVenta) | `modelo/ventas/` |
-| **Modelo · Compras y Proveedores** (Proveedor, OrdenCompra, DetalleOrdenCompra, RecepcionMercancia, NotaRechazoParcial) | `modelo/compras/` |
-| **Persistencia** (ConexionBD, UsuarioDAO, ProductoDAO, LoteDAO, MovimientoDAO, VentaDAO, OrdenCompraDAO, RecepcionDAO, AlertaDAO) | `persistencia/` |
+| **Modelo · Ventas y Recaudo** (Venta, DetalleVenta, Pago, MedioPago, EstadoVenta: PENDIENTE, COMPLETADA, CANCELADA) | `modelo/ventas/` |
+| **Modelo · Compras y Proveedores** (Proveedor, OrdenCompra, DetalleOrdenCompra, RecepcionMercancia, NotaRechazoParcial, EstadoOrden: PENDIENTE, RECIBIDA_PARCIAL, RECIBIDA, CANCELADA) | `modelo/compras/` |
+| **Persistencia** (ConexionBD, UsuarioDAO, BitacoraDAO, ProductoDAO, CategoriaDAO, LoteDAO, MovimientoDAO, AlertaDAO, ParametroDAO, VentaDAO, ProveedorDAO, OrdenCompraDAO, RecepcionDAO, ReporteDAO, RespaldoBD) | `persistencia/` |
 
 Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante una clase de servicio:
 `GestionUsuarios` (IGestionUsuarios), `GestionCatalogo` + `GestionInventario` + `EvaluadorAlertas` (IGestionInventario),
@@ -96,10 +97,10 @@ Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante 
 | RF-04 Padre-Hijo | `GestionCatalogo.validar`: no puede ser su propio padre, factor > 0, sin padres anidados |
 | RF-05 / RF-07 Venta a granel | `GestionVentas.subtotal` = peso × precio; peso con 3 decimales (IH-01) |
 | RF-06 Vencimiento obligatorio | Cada entrada crea un `Lote` con `fecha_vencimiento NOT NULL` |
-| RF-08 Apertura de empaque | `GestionInventario.abrirEmpaquePadre`; el punto de venta lo ofrece cuando faltan unidades sueltas |
-| RF-09 Pagos | `GestionVentas.pagar`: efectivo con cambio, transferencia con referencia; comprobante imprimible |
+| RF-08 Apertura de empaque | `GestionInventario.abrirEmpaque` y `Producto.calcularCostoReal`; el punto de venta lo ofrece cuando faltan unidades sueltas |
+| RF-09 Pagos | `ControlPago` → `GestionVentas.confirmar`: efectivo con cambio (`Pago.valorRecibido`), transferencia con referencia; comprobante imprimible |
 | RF-10 Cancelación | La venta nace PENDIENTE y no toca el stock; cancelar la deja CANCELADA |
-| RF-11 Sugerencias de compra | `GestionCompras.sugerenciasDeCompra` → crear orden de compra |
+| RF-11 Sugerencias de compra | `GestionCompras.generarSugerencias` → crear orden de compra |
 | RF-12 Recepción y nota de rechazo | `GestionCompras.recibir` compara facturado con recibido y emite `NotaRechazoParcial` |
 | RF-13 Stock en tiempo real | Cada venta, entrada, merma o ajuste actualiza `producto.stock_actual` y el lote dentro de una transacción |
 | RF-14 Merma con tolerancia | `GestionInventario.registrarMerma`; tolerancia parametrizable entre 1 % y 3 % (por defecto 2 %) |
@@ -110,7 +111,7 @@ Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante 
 | IU-03 Semáforo | Rojo / amarillo / verde en catálogo, consulta e inventario |
 | AS-05 Teclado | Punto de venta: F2 buscar, Enter agregar, F4 cobrar, F8 cancelar, F9 merma, E/T medio de pago |
 | AS-07 Bitácora | Tabla `bitacora_auditoria` con disparadores que impiden UPDATE y DELETE |
-| AS-04 Respaldos | `scripts/respaldo.sh` (Linux, cron) y `scripts/respaldo.bat` (Windows, Programador de tareas) |
+| AS-04 Respaldos | `RespaldoBD`: mysqldump automático cada día a las 23:00 (conserva 30 copias en `respaldos/`), botón "Hacer respaldo ahora" en Parámetros, y `scripts/respaldo.sh` / `respaldo.bat` como alternativa |
 | Idioma ES/EN | Botón English/Español en la barra superior (los mensajes del servidor quedan en español) |
 
 ## 5. Decisiones de interpretación
@@ -126,5 +127,12 @@ Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante 
 ## 6. Pruebas
 
 ```bash
-mvn test     # reglas de negocio: subtotal, 3 decimales, enteros por unidad, caducidad
+mvn test     # 16 pruebas unitarias (JUnit 5 + Mockito) de las reglas del negocio
 ```
+
+- `ReglasNegocioTest`: subtotal (RF-05), 3 decimales (IH-01), enteros por unidad, caducidad (RF-16).
+- `ServiciosNegocioTest`: Padre-Hijo (RF-04), código duplicado, justificación de merma (RF-14), `Merma.excedeTolerancia`, pago insuficiente y transferencia sin referencia (RF-09), cancelar solo lo pendiente (RF-10), `Venta.calcularTotal`, factura duplicada (RF-12), `Producto.calcularCostoReal`, `Lote.diasParaVencer`.
+
+Rendimiento medido: búsqueda de productos en 15–19 ms (RP-01, límite 2 s); 4 peticiones simultáneas × 25 con mediana de 24 ms y p95 de 34 ms (RP-02).
+
+La matriz de trazabilidad completa y el documento de arquitectura están en la carpeta `documentacion/` del proyecto.

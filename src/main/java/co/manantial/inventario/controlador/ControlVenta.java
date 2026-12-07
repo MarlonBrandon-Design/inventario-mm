@@ -1,6 +1,5 @@
 package co.manantial.inventario.controlador;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -17,16 +16,14 @@ import co.manantial.inventario.config.NegocioException;
 import co.manantial.inventario.config.Sesion;
 import co.manantial.inventario.modelo.usuarios.Usuario;
 import co.manantial.inventario.modelo.ventas.GestionVentas;
-import co.manantial.inventario.modelo.ventas.MedioPago;
 import co.manantial.inventario.modelo.ventas.Venta;
 
-/** IProcesarVenta: punto de venta (ControlVenta + ControlPago). Peticiones asincronas JSON (IC-02). */
+/** IProcesarVenta: carrito, confirmacion y cancelacion de ventas (RF-05, RF-07, RF-10). El cobro esta en ControlPago. */
 @RestController
 @RequestMapping("/api/ventas")
 public class ControlVenta {
 
     public record SolicitudVenta(List<GestionVentas.ItemVenta> items) { }
-    public record SolicitudPago(MedioPago medio, BigDecimal montoRecibido, String referencia) { }
 
     private final GestionVentas ventas;
     private final Sesion sesion;
@@ -44,11 +41,6 @@ public class ControlVenta {
     @PostMapping
     public Venta crear(@RequestBody SolicitudVenta s) {
         return ventas.crearVenta(s.items(), sesion.idUsuario());
-    }
-
-    @PostMapping("/{id}/pago")
-    public Venta pagar(@PathVariable long id, @RequestBody SolicitudPago p) {
-        return ventas.pagar(id, p.medio(), p.montoRecibido(), p.referencia(), sesion.idUsuario());
     }
 
     @PostMapping("/{id}/cancelar")

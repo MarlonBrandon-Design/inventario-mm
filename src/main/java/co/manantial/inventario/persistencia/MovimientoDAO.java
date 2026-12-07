@@ -22,7 +22,7 @@ public class MovimientoDAO {
     }
 
     public long insertar(MovimientoInventario m) {
-        long id = Bd.insertar(jdbc, """
+        long id = ConexionBD.insertar(jdbc, """
                 INSERT INTO movimiento_inventario (producto_id, lote_id, tipo, cantidad, stock_resultante, costo_unitario,
                                                    referencia, motivo, usuario_id) VALUES (?,?,?,?,?,?,?,?,?)""",
                 m.getProductoId(), m.getLoteId(), m.getTipo(), m.getCantidad(), m.getStockResultante(), m.getCostoUnitario(),
@@ -56,7 +56,7 @@ public class MovimientoDAO {
             m.setId(rs.getLong("id"));
             m.setProductoId(rs.getLong("producto_id"));
             m.setProductoNombre(rs.getString("producto_nombre"));
-            m.setLoteId(Bd.largo(rs, "lote_id"));
+            m.setLoteId(ConexionBD.largo(rs, "lote_id"));
             m.setTipo(TipoMovimiento.valueOf(rs.getString("tipo")));
             m.setCantidad(rs.getBigDecimal("cantidad"));
             m.setStockResultante(rs.getBigDecimal("stock_resultante"));
@@ -65,7 +65,7 @@ public class MovimientoDAO {
             m.setMotivo(rs.getString("motivo"));
             m.setUsuarioId(rs.getLong("usuario_id"));
             m.setUsuarioNombre(rs.getString("nombre_usuario"));
-            m.setFecha(Bd.fechaHora(rs, "fecha"));
+            m.setFecha(ConexionBD.fechaHora(rs, "fecha"));
             return m;
         }, params.toArray());
     }
@@ -80,7 +80,7 @@ public class MovimientoDAO {
             m.setId(rs.getLong("id"));
             m.setProductoId(rs.getLong("producto_id"));
             m.setProductoNombre(rs.getString("producto_nombre"));
-            m.setLoteId(Bd.largo(rs, "lote_id"));
+            m.setLoteId(ConexionBD.largo(rs, "lote_id"));
             m.setCantidad(rs.getBigDecimal("cantidad"));
             m.setStockResultante(rs.getBigDecimal("stock_resultante"));
             m.setCostoUnitario(rs.getBigDecimal("costo_unitario"));
@@ -88,7 +88,7 @@ public class MovimientoDAO {
             m.setMotivo(rs.getString("motivo"));
             m.setUsuarioId(rs.getLong("usuario_id"));
             m.setUsuarioNombre(rs.getString("nombre_usuario"));
-            m.setFecha(Bd.fechaHora(rs, "fecha"));
+            m.setFecha(ConexionBD.fechaHora(rs, "fecha"));
             m.setCausa(CausaMerma.valueOf(rs.getString("causa")));
             m.setPorcentaje(rs.getBigDecimal("porcentaje"));
             m.setCostoPerdida(rs.getBigDecimal("costo_perdida"));

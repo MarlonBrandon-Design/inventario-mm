@@ -12,10 +12,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 
-/** Utilidades comunes de la capa de persistencia (equivale a ConexionBD del diagrama de paquetes). */
-final class Bd {
+/** ConexionBD: utilidades comunes de la capa de persistencia (la conexion la administra el pool Hikari de Spring). */
+final class ConexionBD {
 
-    private Bd() { }
+    private ConexionBD() { }
 
     /** Ejecuta un INSERT y devuelve el id autogenerado. */
     static long insertar(JdbcTemplate jdbc, String sql, Object... params) {

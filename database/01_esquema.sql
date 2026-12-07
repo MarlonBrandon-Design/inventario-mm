@@ -61,8 +61,8 @@ CREATE TABLE producto (
   categoria_id      BIGINT NOT NULL,
   proveedor_id      BIGINT NULL,
   unidad_medida     ENUM('UNIDAD','KG','L') NOT NULL DEFAULT 'UNIDAD',
-  a_granel          BOOLEAN NOT NULL DEFAULT FALSE,     -- se vende por peso (3 decimales)
-  perecedero        BOOLEAN NOT NULL DEFAULT FALSE,
+  es_fraccionado          BOOLEAN NOT NULL DEFAULT FALSE,     -- se vende por peso (3 decimales)
+  es_perecedero     BOOLEAN NOT NULL DEFAULT FALSE,
   precio_compra     DECIMAL(12,2) NOT NULL,
   precio_venta      DECIMAL(12,2) NOT NULL,
   stock_actual      DECIMAL(10,3) NOT NULL DEFAULT 0,
@@ -87,7 +87,7 @@ CREATE TABLE orden_compra (
   proveedor_id  BIGINT NOT NULL,
   usuario_id    BIGINT NOT NULL,
   fecha         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  estado        ENUM('BORRADOR','ENVIADA','RECIBIDA_PARCIAL','RECIBIDA','CANCELADA') NOT NULL DEFAULT 'BORRADOR',
+  estado        ENUM('PENDIENTE','RECIBIDA_PARCIAL','RECIBIDA','CANCELADA') NOT NULL DEFAULT 'PENDIENTE',
   total         DECIMAL(14,2) NOT NULL DEFAULT 0,
   observaciones VARCHAR(300) NULL,
   CONSTRAINT fk_oc_proveedor FOREIGN KEY (proveedor_id) REFERENCES proveedor(id),
@@ -193,10 +193,10 @@ CREATE TABLE alerta (                                 -- RF-15
   nivel       ENUM('ROJO','AMARILLO') NOT NULL,
   mensaje     VARCHAR(300) NOT NULL,
   fecha       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  atendida    BOOLEAN NOT NULL DEFAULT FALSE,
+  leida    BOOLEAN NOT NULL DEFAULT FALSE,
   CONSTRAINT fk_alerta_producto FOREIGN KEY (producto_id) REFERENCES producto(id),
   CONSTRAINT fk_alerta_lote FOREIGN KEY (lote_id) REFERENCES lote(id),
-  INDEX idx_alerta_pendiente (atendida, tipo)
+  INDEX idx_alerta_pendiente (leida, tipo)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -229,7 +229,7 @@ CREATE TABLE pago (                                   -- RF-09
   venta_id        BIGINT NOT NULL UNIQUE,
   medio           ENUM('EFECTIVO','TRANSFERENCIA') NOT NULL,
   monto           DECIMAL(14,2) NOT NULL,
-  monto_recibido  DECIMAL(14,2) NULL,
+  valor_recibido  DECIMAL(14,2) NULL,
   cambio          DECIMAL(14,2) NULL,
   referencia      VARCHAR(60) NULL,                   -- IS-02: referencia de la transferencia
   fecha           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

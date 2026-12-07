@@ -24,7 +24,7 @@ INSERT INTO proveedor (nit, nombre, telefono, email) VALUES
  ('901555222-3', 'Avicola San Jose',         '3205552222', 'avicola@sanjose.example');
 
 -- Productos (id fijo para enlazar Padre-Hijo)
-INSERT INTO producto (id, codigo, nombre, categoria_id, proveedor_id, unidad_medida, a_granel, perecedero,
+INSERT INTO producto (id, codigo, nombre, categoria_id, proveedor_id, unidad_medida, es_fraccionado, es_perecedero,
                       precio_compra, precio_venta, stock_actual, stock_minimo, stock_maximo,
                       producto_padre_id, factor_conversion) VALUES
  (1, '7701001000011', 'Arroz bulto x 25 kg',        1, 1, 'UNIDAD', FALSE, FALSE, 70000, 85000, 0, 1, 10, NULL, NULL),

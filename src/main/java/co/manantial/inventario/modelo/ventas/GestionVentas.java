@@ -80,7 +80,7 @@ public class GestionVentas {
         r.put("codigo", p.codigo());
         r.put("nombre", p.nombre());
         r.put("unidadMedida", p.unidadMedida());
-        r.put("aGranel", p.aGranel());
+        r.put("esFraccionado", p.esFraccionado());
         r.put("cantidad", cant);
         r.put("precioUnitario", p.precioVenta());
         r.put("subtotal", subtotal(cant, p.precioVenta()));
@@ -127,9 +127,9 @@ public class GestionVentas {
         return obtener(ventaId);
     }
 
-    /** RF-09: registra el pago, descuenta el stock de forma atomica (RF-13) y deja la venta COMPLETADA. */
+    /** Venta.confirmar() del diagrama de clases. RF-09: registra el pago, descuenta el stock de forma atomica (RF-13) y deja la venta COMPLETADA. */
     @Transactional
-    public Venta pagar(long ventaId, MedioPago medio, BigDecimal montoRecibido, String referencia, long usuarioId) {
+    public Venta confirmar(long ventaId, MedioPago medio, BigDecimal valorRecibido, String referencia, long usuarioId) {
         Venta v = ventaDAO.buscarParaActualizar(ventaId)
                 .orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "La venta no existe."));
         if (v.estado() != EstadoVenta.PENDIENTE) {
@@ -142,10 +142,10 @@ public class GestionVentas {
         BigDecimal cambio = null;
         String ref = null;
         if (medio == MedioPago.EFECTIVO) {
-            if (montoRecibido == null || montoRecibido.compareTo(v.total()) < 0) {
+            if (valorRecibido == null || valorRecibido.compareTo(v.total()) < 0) {
                 throw new NegocioException("PAGO_INSUFICIENTE", "El dinero recibido no cubre el total de $" + v.total().setScale(0) + ".");
             }
-            recibido = montoRecibido.setScale(2, RoundingMode.HALF_UP);
+            recibido = valorRecibido.setScale(2, RoundingMode.HALF_UP);
             cambio = recibido.subtract(v.total());
         } else {
             if (referencia == null || referencia.trim().length() < 4) {
@@ -166,7 +166,11 @@ public class GestionVentas {
         ventaDAO.cambiarEstado(ventaId, EstadoVenta.COMPLETADA);
         v.detalles().forEach(d -> evaluador.evaluarProducto(d.productoId()));
         evaluador.evaluarVencimientos();
-        return obtener(ventaId);
+        Venta confirmada = obtener(ventaId);
+        if (confirmada.calcularTotal().compareTo(confirmada.total()) != 0) {
+            throw new IllegalStateException("El total de la venta no coincide con sus detalles");
+        }
+        return confirmada;
     }
 
     /** RF-10: cancela una venta pendiente sin alterar el stock. */

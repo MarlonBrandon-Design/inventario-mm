@@ -62,12 +62,10 @@ function verOrden(o, recargar) {
     <p style="text-align:right"><strong>${t('total')}: ${pesos(o.total)}</strong></p>${o.observaciones ? `<p>${esc(o.observaciones)}</p>` : ''}`;
   const m = abrirModal(`${html}<p>${t('estado')}: <span class="chip AMARILLO">${esc(o.estado)}</span></p>
     <div class="acciones"><button class="btn secundario" id="imp">Imprimir</button>
-    ${o.estado === 'BORRADOR' ? `<button class="btn secundario" id="env">${t('enviar')}</button>` : ''}
-    ${['BORRADOR', 'ENVIADA'].includes(o.estado) ? `<button class="btn peligro" id="can">Cancelar orden</button>` : ''}
+    ${o.estado === 'PENDIENTE' ? `<button class="btn peligro" id="can">Cancelar orden</button>` : ''}
     <button class="btn primario" data-cerrar>${t('cerrar')}</button></div>`, { ancho: true, alCerrar: recargar });
   m.querySelector('#imp').onclick = () => imprimir(`<div style="font-family:Arial;padding:20px">${html}</div>`);
   const cambiar = async estado => { try { const n = await post(`/compras/ordenes/${o.id}/estado`, { estado }); cerrarModal(); verOrden(n, recargar); } catch (e) { mostrarError(e); } };
-  m.querySelector('#env')?.addEventListener('click', () => cambiar('ENVIADA'));
   m.querySelector('#can')?.addEventListener('click', async () => { if (await confirmar('¿Cancelar la orden de compra?', { peligro: true, aceptar: 'Cancelar orden' })) cambiar('CANCELADA'); else verOrden(o, recargar); });
 }
 

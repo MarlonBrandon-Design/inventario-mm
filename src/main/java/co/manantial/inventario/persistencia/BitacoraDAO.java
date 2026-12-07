@@ -29,8 +29,8 @@ public class BitacoraDAO {
                 SELECT b.*, u.nombre_usuario FROM bitacora_auditoria b JOIN usuario u ON u.id = b.usuario_id
                 WHERE b.fecha >= ? AND b.fecha < ? ORDER BY b.fecha DESC LIMIT 1000""",
                 (rs, i) -> new BitacoraAuditoria(rs.getLong("id"), rs.getLong("usuario_id"), rs.getString("nombre_usuario"),
-                        rs.getString("accion"), rs.getString("entidad"), Bd.largo(rs, "entidad_id"), rs.getString("detalle"),
-                        Bd.fechaHora(rs, "fecha")),
+                        rs.getString("accion"), rs.getString("entidad"), ConexionBD.largo(rs, "entidad_id"), rs.getString("detalle"),
+                        ConexionBD.fechaHora(rs, "fecha")),
                 java.sql.Date.valueOf(desde), java.sql.Date.valueOf(hasta.plusDays(1)));
     }
 }

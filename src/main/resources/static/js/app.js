@@ -2,23 +2,24 @@
 import { api, post, cuandoExpire } from './api.js';
 import { t, aplicarTextos, alternarIdioma } from './i18n.js';
 import { abrirModal, cerrarModal, modalAbierto, aviso, mostrarError, esc, leerFormulario } from './ui.js';
+import { iniciarLogin, mostrarLogin } from './vistas/UILogin.js';
 
 const RUTAS = {
-  panel:      { m: './vistas/panel.js',      roles: ['ADMINISTRADOR'], grupo: 'menuOperacion' },
-  pos:        { m: './vistas/pos.js',        roles: ['ADMINISTRADOR', 'TENDERO'], grupo: 'menuOperacion' },
-  consulta:   { m: './vistas/consulta.js',   roles: ['TENDERO'], grupo: 'menuOperacion' },
-  merma:      { m: './vistas/merma.js',      roles: ['ADMINISTRADOR', 'TENDERO'], grupo: 'menuOperacion' },
-  recepcion:  { m: './vistas/recepcion.js',  roles: ['ADMINISTRADOR', 'TENDERO'], grupo: 'menuOperacion' },
-  'mis-ventas': { m: './vistas/ventas.js',   roles: ['TENDERO'], grupo: 'menuOperacion' },
-  catalogo:   { m: './vistas/catalogo.js',   roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
-  inventario: { m: './vistas/inventario.js', roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
-  compras:    { m: './vistas/compras.js',    roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
-  alertas:    { m: './vistas/alertas.js',    roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
-  ventas:     { m: './vistas/ventas.js',     roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
-  reportes:   { m: './vistas/reportes.js',   roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
-  usuarios:   { m: './vistas/usuarios.js',   roles: ['ADMINISTRADOR'], grupo: 'menuAdmin' },
-  bitacora:   { m: './vistas/bitacora.js',   roles: ['ADMINISTRADOR'], grupo: 'menuAdmin' },
-  parametros: { m: './vistas/parametros.js', roles: ['ADMINISTRADOR'], grupo: 'menuAdmin' }
+  panel:      { m: './vistas/UIPanelAdministrador.js',      roles: ['ADMINISTRADOR'], grupo: 'menuOperacion' },
+  pos:        { m: './vistas/UIPuntoVenta.js',        roles: ['ADMINISTRADOR', 'TENDERO'], grupo: 'menuOperacion' },
+  consulta:   { m: './vistas/UIPanelTendero.js',   roles: ['TENDERO'], grupo: 'menuOperacion' },
+  merma:      { m: './vistas/UIRegistroMerma.js',      roles: ['ADMINISTRADOR', 'TENDERO'], grupo: 'menuOperacion' },
+  recepcion:  { m: './vistas/UIRecepcionMercancia.js',  roles: ['ADMINISTRADOR', 'TENDERO'], grupo: 'menuOperacion' },
+  'mis-ventas': { m: './vistas/UIHistorialVentas.js',   roles: ['TENDERO'], grupo: 'menuOperacion' },
+  catalogo:   { m: './vistas/UICatalogoProductos.js',   roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
+  inventario: { m: './vistas/UIInventario.js', roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
+  compras:    { m: './vistas/UIOrdenCompra.js',    roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
+  alertas:    { m: './vistas/UIAlertas.js',    roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
+  ventas:     { m: './vistas/UIHistorialVentas.js',     roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
+  reportes:   { m: './vistas/UIReportes.js',   roles: ['ADMINISTRADOR'], grupo: 'menuGestion' },
+  usuarios:   { m: './vistas/UIGestionUsuarios.js',   roles: ['ADMINISTRADOR'], grupo: 'menuAdmin' },
+  bitacora:   { m: './vistas/UIBitacora.js',   roles: ['ADMINISTRADOR'], grupo: 'menuAdmin' },
+  parametros: { m: './vistas/UIParametros.js', roles: ['ADMINISTRADOR'], grupo: 'menuAdmin' }
 };
 const ETIQUETA = { 'mis-ventas': 'misVentas' };
 
@@ -81,29 +82,17 @@ function mostrarApp() {
   navegar();
 }
 
-function mostrarLogin(mensaje = '') {
+function salirAlLogin(mensaje = '') {
   estado.usuario = null;
   if (estado.limpieza) { estado.limpieza(); estado.limpieza = null; }
   if (modalAbierto()) cerrarModal();
-  document.getElementById('pantalla-app').hidden = true;
-  document.getElementById('pantalla-login').hidden = false;
-  document.getElementById('login-error').textContent = mensaje;
-  aplicarTextos();
-  const campo = document.querySelector('#form-login [name=usuario]');
-  setTimeout(() => campo.focus(), 30);
+  mostrarLogin(mensaje);
 }
 
-document.getElementById('form-login').addEventListener('submit', async ev => {
-  ev.preventDefault();
-  const datos = leerFormulario(ev.target);
-  try {
-    estado.usuario = await api('/acceso/login', { metodo: 'POST', cuerpo: datos, silencio401: true });
-    ev.target.reset();
-    location.hash = '#/' + rutaInicial();
-    mostrarApp();
-  } catch (e) {
-    document.getElementById('login-error').textContent = e.message;
-  }
+iniciarLogin(usuario => {
+  estado.usuario = usuario;
+  location.hash = '#/' + rutaInicial();
+  mostrarApp();
 });
 
 document.addEventListener('click', async ev => {
@@ -112,7 +101,7 @@ document.addEventListener('click', async ev => {
   const accion = b.dataset.accion;
   if (accion === 'idioma') { alternarIdioma(); if (estado.usuario) navegar(); }
   if (accion === 'menu') document.getElementById('menu').classList.toggle('abierto');
-  if (accion === 'salir') { await post('/acceso/logout').catch(() => {}); location.hash = ''; mostrarLogin(); }
+  if (accion === 'salir') { await post('/acceso/logout').catch(() => {}); location.hash = ''; salirAlLogin(); }
   if (accion === 'clave') cambiarClave();
 });
 
@@ -134,7 +123,7 @@ document.getElementById('modal-fondo').addEventListener('mousedown', ev => { if 
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && modalAbierto()) { ev.preventDefault(); cerrarModal(); } });
 
 // AS-02: el servidor cierra la sesion tras 30 minutos sin actividad
-cuandoExpire(() => mostrarLogin(t('sesionExpirada')));
+cuandoExpire(() => salirAlLogin(t('sesionExpirada')));
 window.addEventListener('hashchange', navegar);
 setInterval(actualizarCampana, 120000);
 
@@ -143,6 +132,6 @@ setInterval(actualizarCampana, 120000);
     estado.usuario = await api('/acceso/sesion', { silencio401: true });
     mostrarApp();
   } catch {
-    mostrarLogin();
+    salirAlLogin();
   }
 })();

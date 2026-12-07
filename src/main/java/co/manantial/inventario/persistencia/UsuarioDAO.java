@@ -16,7 +16,7 @@ public class UsuarioDAO {
     private static final String COLS = "id, nombre_usuario, nombre_completo, rol, activo, creado_en";
     private static final RowMapper<Usuario> MAPA = (rs, i) -> new Usuario(rs.getLong("id"), rs.getString("nombre_usuario"),
             rs.getString("nombre_completo"), Rol.valueOf(rs.getString("rol")), rs.getBoolean("activo"),
-            Bd.fechaHora(rs, "creado_en"));
+            ConexionBD.fechaHora(rs, "creado_en"));
 
     private final JdbcTemplate jdbc;
 
@@ -41,7 +41,7 @@ public class UsuarioDAO {
     }
 
     public long insertar(String nombreUsuario, String nombreCompleto, String hash, Rol rol) {
-        return Bd.insertar(jdbc, "INSERT INTO usuario (nombre_usuario, nombre_completo, password_hash, rol) VALUES (?,?,?,?)",
+        return ConexionBD.insertar(jdbc, "INSERT INTO usuario (nombre_usuario, nombre_completo, password_hash, rol) VALUES (?,?,?,?)",
                 nombreUsuario, nombreCompleto, hash, rol);
     }
 

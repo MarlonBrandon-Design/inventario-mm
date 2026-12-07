@@ -17,15 +17,15 @@ export async function render(cont) {
     const lista = await get('/alertas?pendientes=' + pendientes);
     cont.querySelector('#lista').innerHTML = lista.map(a => `<div class="alerta-linea">
       <span class="chip ${a.nivel}">${esc(NOMBRES[a.tipo] || a.tipo)}</span>
-      <p>${esc(a.mensaje)}<br><small>${fecha(a.fecha)}${a.atendida ? ' · atendida' : ''}</small></p>
-      ${a.atendida ? '' : `<button class="btn secundario peq" data-at="${a.id}">${t('atendida')}</button>`}</div>`).join('')
+      <p>${esc(a.mensaje)}<br><small>${fecha(a.fecha)}${a.leida ? ' · leída' : ''}</small></p>
+      ${a.leida ? '' : `<button class="btn secundario peq" data-at="${a.id}">${t('leida')}</button>`}</div>`).join('')
       || `<p class="vacio">Sin alertas ${pendientes ? 'pendientes' : ''}.</p>`;
   };
   cont.addEventListener('click', async ev => {
     const p = ev.target.closest('[data-p]');
     if (p) { pendientes = p.dataset.p === '1'; cont.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('activa', b === p)); cargar(); }
     const at = ev.target.closest('[data-at]');
-    if (at) { try { await post(`/alertas/${at.dataset.at}/atendida`); cargar(); } catch (e) { mostrarError(e); } }
+    if (at) { try { await post(`/alertas/${at.dataset.at}/leida`); cargar(); } catch (e) { mostrarError(e); } }
   });
   cont.querySelector('#evaluar').onclick = async () => { const r = await post('/alertas/evaluar'); aviso(`${r.pendientes} alerta(s) pendientes`); cargar(); };
   await cargar();

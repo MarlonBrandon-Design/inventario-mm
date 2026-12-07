@@ -13,4 +13,9 @@ public record Lote(Long id, Long productoId, String productoNombre, String codig
     public boolean caducado(LocalDate hoy) {
         return !fechaVencimiento.isAfter(hoy);
     }
+
+    /** Dias que faltan para el vencimiento (negativo si ya vencio). Base de la alerta de RF-15. */
+    public long diasParaVencer(LocalDate hoy) {
+        return java.time.temporal.ChronoUnit.DAYS.between(hoy, fechaVencimiento);
+    }
 }

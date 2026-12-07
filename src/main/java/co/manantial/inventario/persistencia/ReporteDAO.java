@@ -66,7 +66,7 @@ public class ReporteDAO {
                   (SELECT COALESCE(SUM(total),0) FROM venta WHERE estado = 'COMPLETADA' AND fecha >= ?) AS total_mes,
                   (SELECT COALESCE(SUM(me.costo_perdida),0) FROM merma me JOIN movimiento_inventario m ON m.id = me.movimiento_id
                      WHERE m.fecha >= ?) AS merma_mes,
-                  (SELECT COUNT(*) FROM alerta WHERE NOT atendida) AS alertas_pendientes,
+                  (SELECT COUNT(*) FROM alerta WHERE NOT leida) AS alertas_pendientes,
                   (SELECT COUNT(*) FROM producto WHERE activo AND stock_actual <= stock_minimo) AS productos_bajo_minimo,
                   (SELECT COALESCE(SUM(stock_actual * precio_compra),0) FROM producto WHERE activo) AS valor_inventario
                 """,

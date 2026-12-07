@@ -3,7 +3,6 @@ package co.manantial.inventario.modelo.catalogo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,7 +56,7 @@ public class EvaluadorAlertas {
         } else {
             alertaDAO.cerrarPendientes(p.id(), TipoAlerta.STOCK_BAJO);
         }
-        if (p.perecedero() && p.stockMaximo().signum() > 0 && p.stockActual().compareTo(p.stockMaximo()) >= 0) {
+        if (p.esPerecedero() && p.stockMaximo().signum() > 0 && p.stockActual().compareTo(p.stockMaximo()) >= 0) {
             alertaDAO.crearSiNoExiste(p.id(), null, TipoAlerta.STOCK_EXCESO, NivelAlerta.AMARILLO,
                     p.nombre() + " (perecedero): stock " + fmt(p.stockActual()) + " iguala o supera el maximo " + fmt(p.stockMaximo()) + ".");
         } else {
@@ -80,7 +79,7 @@ public class EvaluadorAlertas {
                         l.productoNombre() + ": lote " + l.codigoLote() + " vencio el " + l.fechaVencimiento() + " con "
                                 + fmt(l.cantidadDisponible()) + " en existencia. Venta bloqueada; registre la merma.");
             } else {
-                long faltan = ChronoUnit.DAYS.between(hoy, l.fechaVencimiento());
+                long faltan = l.diasParaVencer(hoy);
                 alertaDAO.crearSiNoExiste(l.productoId(), l.id(), TipoAlerta.PROXIMO_VENCER, NivelAlerta.AMARILLO,
                         l.productoNombre() + ": lote " + l.codigoLote() + " vence en " + faltan + " dia(s) (" + l.fechaVencimiento()
                                 + "), quedan " + fmt(l.cantidadDisponible()) + ".");

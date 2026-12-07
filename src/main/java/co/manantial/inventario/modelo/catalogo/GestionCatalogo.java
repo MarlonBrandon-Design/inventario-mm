@@ -163,7 +163,7 @@ public class GestionCatalogo {
         if (proximoVenc != null && proximoVenc.isBefore(hoy.plusDays(diasAlerta))) {
             return new ProductoConEstado(p, EstadoStock.AMARILLO, proximoVenc, "Lote proximo a vencer");
         }
-        if (p.perecedero() && p.stockMaximo().signum() > 0 && p.stockActual().compareTo(p.stockMaximo()) >= 0) {
+        if (p.esPerecedero() && p.stockMaximo().signum() > 0 && p.stockActual().compareTo(p.stockMaximo()) >= 0) {
             return new ProductoConEstado(p, EstadoStock.AMARILLO, proximoVenc, "Perecedero en o sobre el stock maximo");
         }
         return new ProductoConEstado(p, EstadoStock.VERDE, proximoVenc, "Stock optimo");

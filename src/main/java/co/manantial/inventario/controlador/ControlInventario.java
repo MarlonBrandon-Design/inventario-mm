@@ -14,21 +14,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.RequiereRol;
 import co.manantial.inventario.config.Sesion;
-import co.manantial.inventario.modelo.catalogo.CausaMerma;
 import co.manantial.inventario.modelo.catalogo.GestionInventario;
-import co.manantial.inventario.modelo.catalogo.Merma;
 import co.manantial.inventario.modelo.catalogo.MovimientoInventario;
 import co.manantial.inventario.modelo.catalogo.Producto;
 import co.manantial.inventario.modelo.catalogo.TipoMovimiento;
 import co.manantial.inventario.modelo.usuarios.Rol;
 import co.manantial.inventario.persistencia.MovimientoDAO;
 
-/** Movimientos de inventario: apertura Padre-Hijo, mermas (ControlMerma) y ajustes manuales. */
+/** IGestionCatalogo: apertura Padre-Hijo (RF-08), ajustes manuales y consulta de movimientos (RF-13). Las mermas estan en ControlMerma. */
 @RestController
 @RequestMapping("/api/inventario")
 public class ControlInventario {
 
-    public record SolicitudMerma(Long productoId, BigDecimal cantidad, CausaMerma causa, String justificacion, String referencia) { }
     public record SolicitudAjuste(Long productoId, boolean positivo, BigDecimal cantidad, String motivo, LocalDate fechaVencimiento,
                                   BigDecimal costoUnitario) { }
 
@@ -45,14 +42,7 @@ public class ControlInventario {
     /** RF-08: abrir un empaque Padre para obtener unidades del Hijo. */
     @PostMapping("/apertura")
     public Map<String, Object> abrir(@RequestBody Map<String, Long> cuerpo) {
-        return inventario.abrirEmpaquePadre(cuerpo.get("productoId"), sesion.idUsuario());
-    }
-
-    /** RF-14: registro de merma (Tendero y Administrador). */
-    @PostMapping("/mermas")
-    public Merma merma(@RequestBody SolicitudMerma s) {
-        return inventario.registrarMerma(s.productoId() == null ? -1 : s.productoId(), s.cantidad(), s.causa(), s.justificacion(),
-                s.referencia(), sesion.idUsuario());
+        return inventario.abrirEmpaque(cuerpo.get("productoId"), sesion.idUsuario());
     }
 
     /** Ajuste manual de inventario por conteo fisico: solo Administrador, queda en la bitacora (AS-07). */

@@ -30,7 +30,7 @@ public class ProveedorDAO {
     }
 
     public long insertar(Proveedor p) {
-        return Bd.insertar(jdbc, "INSERT INTO proveedor (nit, nombre, telefono, email) VALUES (?,?,?,?)",
+        return ConexionBD.insertar(jdbc, "INSERT INTO proveedor (nit, nombre, telefono, email) VALUES (?,?,?,?)",
                 p.nit(), p.nombre(), p.telefono(), p.email());
     }
 

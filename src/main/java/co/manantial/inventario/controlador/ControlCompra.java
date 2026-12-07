@@ -1,6 +1,5 @@
 package co.manantial.inventario.controlador;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -18,17 +17,14 @@ import co.manantial.inventario.modelo.compras.EstadoOrden;
 import co.manantial.inventario.modelo.compras.GestionCompras;
 import co.manantial.inventario.modelo.compras.OrdenCompra;
 import co.manantial.inventario.modelo.compras.Proveedor;
-import co.manantial.inventario.modelo.compras.RecepcionMercancia;
 import co.manantial.inventario.modelo.usuarios.Rol;
 
-/** IAbastecimiento: proveedores y ordenes (ControlCompra) y recepcion de mercancia (ControlRecepcion). */
+/** IAbastecimiento: proveedores, sugerencias (RF-11) y ordenes de compra. La recepcion esta en ControlRecepcion. */
 @RestController
 @RequestMapping("/api/compras")
 public class ControlCompra {
 
     public record SolicitudOrden(Long proveedorId, List<GestionCompras.ItemOrden> items, String observaciones) { }
-    public record SolicitudRecepcion(Long proveedorId, Long ordenCompraId, String numeroDocumento,
-                                     List<GestionCompras.ItemRecepcion> items) { }
 
     private final GestionCompras compras;
     private final Sesion sesion;
@@ -58,7 +54,7 @@ public class ControlCompra {
     @GetMapping("/sugerencias")
     @RequiereRol(Rol.ADMINISTRADOR)
     public List<Map<String, Object>> sugerencias() {
-        return compras.sugerenciasDeCompra();
+        return compras.generarSugerencias();
     }
 
     @GetMapping("/ordenes")
@@ -83,24 +79,4 @@ public class ControlCompra {
         return compras.cambiarEstadoOrden(id, cuerpo.get("estado"), sesion.idUsuario());
     }
 
-    /** CU Registrar entrada / RF-12: Tendero y Administrador. */
-    @PostMapping("/recepciones")
-    public RecepcionMercancia recibir(@RequestBody SolicitudRecepcion s) {
-        return compras.recibir(s.proveedorId(), s.ordenCompraId(), s.numeroDocumento(), s.items(), sesion.idUsuario());
-    }
-
-    @GetMapping("/recepciones")
-    public List<RecepcionMercancia> recepciones() {
-        return compras.recepciones();
-    }
-
-    @GetMapping("/recepciones/{id}")
-    public RecepcionMercancia recepcion(@PathVariable long id) {
-        return compras.obtenerRecepcion(id);
-    }
-
-    @GetMapping("/hoy")
-    public LocalDate hoy() {
-        return LocalDate.now();
-    }
 }

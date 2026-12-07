@@ -12,58 +12,54 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.NegocioException;
 import co.manantial.inventario.config.RequiereRol;
-import co.manantial.inventario.config.Sesion;
-import co.manantial.inventario.modelo.catalogo.Alerta;
-import co.manantial.inventario.modelo.catalogo.EvaluadorAlertas;
+import co.manantial.inventario.modelo.usuarios.BitacoraAuditoria;
 import co.manantial.inventario.modelo.usuarios.Rol;
 import co.manantial.inventario.persistencia.AlertaDAO;
 import co.manantial.inventario.persistencia.BitacoraDAO;
 import co.manantial.inventario.persistencia.ReporteDAO;
+import co.manantial.inventario.persistencia.RespaldoBD;
 
-/** IAlertasReportes: alertas (RF-15), panel ejecutivo (IU-02) e informes exportables (RF-17). Solo ADMINISTRADOR. */
+/** IAlertasReportes: panel ejecutivo (IU-02), informes exportables (RF-17) y consulta de la bitacora (AS-07). Solo ADMINISTRADOR. */
 @RestController
 @RequestMapping("/api")
 @RequiereRol(Rol.ADMINISTRADOR)
-public class ControlAlertasReportes {
+public class ControlReportes {
 
     private final AlertaDAO alertaDAO;
-    private final EvaluadorAlertas evaluador;
     private final ReporteDAO reporteDAO;
     private final BitacoraDAO bitacora;
-    private final Sesion sesion;
 
-    public ControlAlertasReportes(AlertaDAO alertaDAO, EvaluadorAlertas evaluador, ReporteDAO reporteDAO, BitacoraDAO bitacora,
-                                  Sesion sesion) {
+    private final RespaldoBD respaldo;
+
+    public ControlReportes(AlertaDAO alertaDAO, ReporteDAO reporteDAO, BitacoraDAO bitacora, RespaldoBD respaldo) {
         this.alertaDAO = alertaDAO;
-        this.evaluador = evaluador;
         this.reporteDAO = reporteDAO;
         this.bitacora = bitacora;
-        this.sesion = sesion;
+        this.respaldo = respaldo;
     }
 
-    @GetMapping("/alertas")
-    public List<Alerta> alertas(@RequestParam(defaultValue = "true") boolean pendientes) {
-        return alertaDAO.listar(pendientes);
+    /** AS-04: respaldo manual ademas del automatico diario. */
+    @org.springframework.web.bind.annotation.PostMapping("/admin/respaldo")
+    public Map<String, Object> respaldoAhora() {
+        java.io.File f = respaldo.ejecutar();
+        if (f == null) {
+            throw new NegocioException("RESPALDO_FALLIDO", "No se pudo crear el respaldo. Verifique que mysqldump este instalado en el servidor.");
+        }
+        return Map.of("archivo", f.getName(), "bytes", f.length());
     }
 
-    @PostMapping("/alertas/{id}/atendida")
-    public Map<String, String> atender(@PathVariable long id) {
-        alertaDAO.marcarAtendida(id);
-        bitacora.registrar(sesion.idUsuario(), "ATENDER", "ALERTA", id, "Alerta marcada como atendida");
-        return Map.of("mensaje", "Alerta atendida");
-    }
-
-    @PostMapping("/alertas/evaluar")
-    public Map<String, Object> evaluar() {
-        evaluador.evaluacionPeriodica();
-        return Map.of("pendientes", alertaDAO.contarPendientes());
+    /** Bitacora de auditoria inalterable (AS-07). */
+    @GetMapping("/admin/bitacora")
+    public List<BitacoraAuditoria> bitacora(@RequestParam(required = false) LocalDate desde,
+                                            @RequestParam(required = false) LocalDate hasta) {
+        LocalDate h = hasta == null ? LocalDate.now() : hasta;
+        return bitacora.listar(desde == null ? h.minusDays(30) : desde, h);
     }
 
     @GetMapping("/panel")
@@ -114,7 +110,7 @@ public class ControlAlertasReportes {
         }
         StringBuilder sb = new StringBuilder(String.join(";", filas.get(0).keySet())).append('\n');
         for (Map<String, Object> f : filas) {
-            sb.append(String.join(";", f.values().stream().map(ControlAlertasReportes::celda).toList())).append('\n');
+            sb.append(String.join(";", f.values().stream().map(ControlReportes::celda).toList())).append('\n');
         }
         return sb.toString();
     }

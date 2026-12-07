@@ -30,7 +30,7 @@ public class CategoriaDAO {
     }
 
     public long insertar(String nombre, String descripcion) {
-        return Bd.insertar(jdbc, "INSERT INTO categoria (nombre, descripcion) VALUES (?,?)", nombre, descripcion);
+        return ConexionBD.insertar(jdbc, "INSERT INTO categoria (nombre, descripcion) VALUES (?,?)", nombre, descripcion);
     }
 
     public void actualizar(long id, String nombre, String descripcion, boolean activa) {

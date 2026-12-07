@@ -50,7 +50,7 @@ public class ControlCatalogo {
     /** RF-02: el Tendero no ve el precio de compra (informacion financiera). */
     private Producto sinCosto(Producto p) {
         return new Producto(p.id(), p.codigo(), p.nombre(), p.categoriaId(), p.categoriaNombre(), p.proveedorId(), p.proveedorNombre(),
-                p.unidadMedida(), p.aGranel(), p.perecedero(), null, p.precioVenta(), p.stockActual(), p.stockMinimo(),
+                p.unidadMedida(), p.esFraccionado(), p.esPerecedero(), null, p.precioVenta(), p.stockActual(), p.stockMinimo(),
                 p.stockMaximo(), p.productoPadreId(), p.productoPadreNombre(), p.factorConversion(), p.activo());
     }
 

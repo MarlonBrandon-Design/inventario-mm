@@ -77,7 +77,7 @@ public class GestionCompras {
     // ------------------------------------------------------------------ RF-11
 
     /** Productos en o bajo el minimo, agrupados por proveedor, con la cantidad sugerida para llegar al maximo. */
-    public List<Map<String, Object>> sugerenciasDeCompra() {
+    public List<Map<String, Object>> generarSugerencias() {
         Map<String, Map<String, Object>> porProveedor = new LinkedHashMap<>();
         for (Producto p : productoDAO.bajoMinimo()) {
             if (p.esHijo()) {
@@ -85,7 +85,7 @@ public class GestionCompras {
             }
             BigDecimal objetivo = p.stockMaximo().signum() > 0 ? p.stockMaximo() : p.stockMinimo().multiply(BigDecimal.valueOf(2));
             BigDecimal sugerida = objetivo.subtract(p.stockActual());
-            if (!p.aGranel()) {
+            if (!p.esFraccionado()) {
                 sugerida = sugerida.setScale(0, RoundingMode.CEILING);
             }
             if (sugerida.signum() <= 0) {
@@ -146,8 +146,7 @@ public class GestionCompras {
     public OrdenCompra cambiarEstadoOrden(long id, EstadoOrden nuevo, long usuarioId) {
         OrdenCompra o = obtenerOrden(id);
         boolean valido = switch (nuevo) {
-            case ENVIADA -> o.estado() == EstadoOrden.BORRADOR;
-            case CANCELADA -> o.estado() == EstadoOrden.BORRADOR || o.estado() == EstadoOrden.ENVIADA;
+            case CANCELADA -> o.estado() == EstadoOrden.PENDIENTE;
             default -> false;
         };
         if (!valido) {

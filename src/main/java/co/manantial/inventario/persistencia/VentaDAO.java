@@ -21,7 +21,7 @@ public class VentaDAO {
     private static final String SELECT = "SELECT v.*, u.nombre_usuario FROM venta v JOIN usuario u ON u.id = v.usuario_id";
 
     private static final RowMapper<Venta> MAPA = (rs, i) -> new Venta(rs.getLong("id"), rs.getLong("usuario_id"),
-            rs.getString("nombre_usuario"), Bd.fechaHora(rs, "fecha"), rs.getBigDecimal("total"),
+            rs.getString("nombre_usuario"), ConexionBD.fechaHora(rs, "fecha"), rs.getBigDecimal("total"),
             EstadoVenta.valueOf(rs.getString("estado")), null, null);
 
     private final JdbcTemplate jdbc;
@@ -31,16 +31,16 @@ public class VentaDAO {
     }
 
     public long insertar(long usuarioId, BigDecimal total) {
-        return Bd.insertar(jdbc, "INSERT INTO venta (usuario_id, total, estado) VALUES (?,?,'PENDIENTE')", usuarioId, total);
+        return ConexionBD.insertar(jdbc, "INSERT INTO venta (usuario_id, total, estado) VALUES (?,?,'PENDIENTE')", usuarioId, total);
     }
 
     public void insertarDetalle(long ventaId, long productoId, BigDecimal cantidad, BigDecimal precio, BigDecimal subtotal) {
-        Bd.insertar(jdbc, "INSERT INTO detalle_venta (venta_id, producto_id, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?)",
+        ConexionBD.insertar(jdbc, "INSERT INTO detalle_venta (venta_id, producto_id, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?)",
                 ventaId, productoId, cantidad, precio, subtotal);
     }
 
     public void insertarPago(long ventaId, MedioPago medio, BigDecimal monto, BigDecimal recibido, BigDecimal cambio, String referencia) {
-        Bd.insertar(jdbc, "INSERT INTO pago (venta_id, medio, monto, monto_recibido, cambio, referencia) VALUES (?,?,?,?,?,?)",
+        ConexionBD.insertar(jdbc, "INSERT INTO pago (venta_id, medio, monto, valor_recibido, cambio, referencia) VALUES (?,?,?,?,?,?)",
                 ventaId, medio, monto, recibido, cambio, referencia);
     }
 
@@ -69,8 +69,8 @@ public class VentaDAO {
 
     public Optional<Pago> pago(long ventaId) {
         return jdbc.query("SELECT * FROM pago WHERE venta_id = ?", (rs, i) -> new Pago(rs.getLong("id"), rs.getLong("venta_id"),
-                MedioPago.valueOf(rs.getString("medio")), rs.getBigDecimal("monto"), rs.getBigDecimal("monto_recibido"),
-                rs.getBigDecimal("cambio"), rs.getString("referencia"), Bd.fechaHora(rs, "fecha")), ventaId).stream().findFirst();
+                MedioPago.valueOf(rs.getString("medio")), rs.getBigDecimal("monto"), rs.getBigDecimal("valor_recibido"),
+                rs.getBigDecimal("cambio"), rs.getString("referencia"), ConexionBD.fechaHora(rs, "fecha")), ventaId).stream().findFirst();
     }
 
     public List<Venta> listar(LocalDate desde, LocalDate hasta, Long usuarioId) {

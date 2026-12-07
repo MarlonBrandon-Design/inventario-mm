@@ -25,10 +25,10 @@ public class ProductoDAO {
 
     private static final RowMapper<Producto> MAPA = (rs, i) -> new Producto(rs.getLong("id"), rs.getString("codigo"),
             rs.getString("nombre"), rs.getLong("categoria_id"), rs.getString("categoria_nombre"),
-            Bd.largo(rs, "proveedor_id"), rs.getString("proveedor_nombre"), UnidadMedida.valueOf(rs.getString("unidad_medida")),
-            rs.getBoolean("a_granel"), rs.getBoolean("perecedero"), rs.getBigDecimal("precio_compra"),
+            ConexionBD.largo(rs, "proveedor_id"), rs.getString("proveedor_nombre"), UnidadMedida.valueOf(rs.getString("unidad_medida")),
+            rs.getBoolean("es_fraccionado"), rs.getBoolean("es_perecedero"), rs.getBigDecimal("precio_compra"),
             rs.getBigDecimal("precio_venta"), rs.getBigDecimal("stock_actual"), rs.getBigDecimal("stock_minimo"),
-            rs.getBigDecimal("stock_maximo"), Bd.largo(rs, "producto_padre_id"), rs.getString("padre_nombre"),
+            rs.getBigDecimal("stock_maximo"), ConexionBD.largo(rs, "producto_padre_id"), rs.getString("padre_nombre"),
             rs.getBigDecimal("factor_conversion"), rs.getBoolean("activo"));
 
     private final JdbcTemplate jdbc;
@@ -76,21 +76,21 @@ public class ProductoDAO {
     }
 
     public long insertar(Producto p) {
-        return Bd.insertar(jdbc, """
-                INSERT INTO producto (codigo, nombre, categoria_id, proveedor_id, unidad_medida, a_granel, perecedero,
+        return ConexionBD.insertar(jdbc, """
+                INSERT INTO producto (codigo, nombre, categoria_id, proveedor_id, unidad_medida, es_fraccionado, es_perecedero,
                   precio_compra, precio_venta, stock_minimo, stock_maximo, producto_padre_id, factor_conversion)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                p.codigo(), p.nombre(), p.categoriaId(), p.proveedorId(), p.unidadMedida(), p.aGranel(), p.perecedero(),
+                p.codigo(), p.nombre(), p.categoriaId(), p.proveedorId(), p.unidadMedida(), p.esFraccionado(), p.esPerecedero(),
                 p.precioCompra(), p.precioVenta(), p.stockMinimo(), p.stockMaximo(), p.productoPadreId(), p.factorConversion());
     }
 
     public void actualizar(long id, Producto p) {
         jdbc.update("""
-                UPDATE producto SET codigo = ?, nombre = ?, categoria_id = ?, proveedor_id = ?, unidad_medida = ?, a_granel = ?,
-                  perecedero = ?, precio_compra = ?, precio_venta = ?, stock_minimo = ?, stock_maximo = ?,
+                UPDATE producto SET codigo = ?, nombre = ?, categoria_id = ?, proveedor_id = ?, unidad_medida = ?, es_fraccionado = ?,
+                  es_perecedero = ?, precio_compra = ?, precio_venta = ?, stock_minimo = ?, stock_maximo = ?,
                   producto_padre_id = ?, factor_conversion = ?, activo = ?
                 WHERE id = ?""",
-                p.codigo(), p.nombre(), p.categoriaId(), p.proveedorId(), p.unidadMedida().name(), p.aGranel(), p.perecedero(),
+                p.codigo(), p.nombre(), p.categoriaId(), p.proveedorId(), p.unidadMedida().name(), p.esFraccionado(), p.esPerecedero(),
                 p.precioCompra(), p.precioVenta(), p.stockMinimo(), p.stockMaximo(), p.productoPadreId(),
                 p.factorConversion(), p.activo(), id);
     }
