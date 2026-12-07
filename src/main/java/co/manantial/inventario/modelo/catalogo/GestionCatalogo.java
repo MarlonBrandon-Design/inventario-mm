@@ -151,19 +151,19 @@ public class GestionCatalogo {
     }
 
     private ProductoConEstado estadoDe(Producto p, LocalDate proximoVenc, LocalDate hoy, int diasAlerta) {
-        if (p.stockActual().signum() == 0) {
+        if (p.stock().signum() == 0) {
             return new ProductoConEstado(p, EstadoStock.ROJO, proximoVenc, "Sin existencias");
         }
         if (proximoVenc != null && !proximoVenc.isAfter(hoy)) {
             return new ProductoConEstado(p, EstadoStock.ROJO, proximoVenc, "Tiene lote caducado");
         }
-        if (p.stockActual().compareTo(p.stockMinimo()) <= 0) {
+        if (p.stock().compareTo(p.stockMinimo()) <= 0) {
             return new ProductoConEstado(p, EstadoStock.AMARILLO, proximoVenc, "En o bajo el stock minimo");
         }
         if (proximoVenc != null && proximoVenc.isBefore(hoy.plusDays(diasAlerta))) {
             return new ProductoConEstado(p, EstadoStock.AMARILLO, proximoVenc, "Lote proximo a vencer");
         }
-        if (p.esPerecedero() && p.stockMaximo().signum() > 0 && p.stockActual().compareTo(p.stockMaximo()) >= 0) {
+        if (p.esPerecedero() && p.stockMaximo().signum() > 0 && p.stock().compareTo(p.stockMaximo()) >= 0) {
             return new ProductoConEstado(p, EstadoStock.AMARILLO, proximoVenc, "Perecedero en o sobre el stock maximo");
         }
         return new ProductoConEstado(p, EstadoStock.VERDE, proximoVenc, "Stock optimo");

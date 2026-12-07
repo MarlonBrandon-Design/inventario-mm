@@ -1,3 +1,5 @@
 package co.manantial.inventario.modelo.catalogo;
 
-public record Categoria(Long id, String nombre, String descripcion, boolean activa) { }
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public record Categoria(@JsonProperty("id") Long idCategoria, String nombre, String descripcion, boolean activa) { }

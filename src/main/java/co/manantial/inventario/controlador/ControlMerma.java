@@ -9,20 +9,20 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.Sesion;
 import co.manantial.inventario.modelo.catalogo.CausaMerma;
-import co.manantial.inventario.modelo.catalogo.GestionInventario;
+import co.manantial.inventario.modelo.catalogo.ICatalogo;
 import co.manantial.inventario.modelo.catalogo.Merma;
 
-/** CU Registro de Merma (RF-14): Tendero y Administrador. */
+/** Componente "Controlador inventario" (ofrece IGestionCatalogo, usa ICatalogo). CU Registro de Merma (RF-14): Tendero y Administrador. */
 @RestController
 @RequestMapping("/api/inventario")
 public class ControlMerma {
 
     public record SolicitudMerma(Long productoId, BigDecimal cantidad, CausaMerma causa, String justificacion, String referencia) { }
 
-    private final GestionInventario inventario;
+    private final ICatalogo inventario;
     private final Sesion sesion;
 
-    public ControlMerma(GestionInventario inventario, Sesion sesion) {
+    public ControlMerma(ICatalogo inventario, Sesion sesion) {
         this.inventario = inventario;
         this.sesion = sesion;
     }

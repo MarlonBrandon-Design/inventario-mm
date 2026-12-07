@@ -1,4 +1,4 @@
-// UILogin: inicio de sesion (RF-01). El formulario esta en index.html (#pantalla-login).
+// UIlogin: inicio de sesion (RF-01). El formulario esta en index.html (#pantalla-login).
 import { api } from '../api.js';
 import { aplicarTextos } from '../i18n.js';
 import { leerFormulario } from '../ui.js';

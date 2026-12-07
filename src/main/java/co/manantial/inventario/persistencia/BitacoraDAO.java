@@ -10,7 +10,7 @@ import co.manantial.inventario.modelo.usuarios.BitacoraAuditoria;
 
 /** Solo inserta y consulta: la tabla tiene disparadores que impiden UPDATE y DELETE (AS-07). */
 @Repository
-public class BitacoraDAO {
+public class BitacoraDAO implements Repositorio {
 
     private final JdbcTemplate jdbc;
 

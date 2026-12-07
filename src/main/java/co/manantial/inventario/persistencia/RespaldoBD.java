@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * Usa la herramienta mysqldump que se instala con MySQL y conserva los ultimos 30 archivos.
  */
 @Component
-public class RespaldoBD {
+public class RespaldoBD implements Repositorio {
 
     private static final Logger LOG = LoggerFactory.getLogger(RespaldoBD.class);
     private static final int CONSERVAR = 30;

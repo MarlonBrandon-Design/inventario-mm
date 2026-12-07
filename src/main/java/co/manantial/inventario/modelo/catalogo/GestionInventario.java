@@ -19,7 +19,7 @@ import co.manantial.inventario.persistencia.ParametroDAO;
 import co.manantial.inventario.persistencia.ProductoDAO;
 
 /**
- * Interfaz IGestionInventario: existencias por lote, movimientos (RF-13), apertura Padre-Hijo (RF-08),
+ * Parte de ICatalogo (via CatalogoInventario): existencias por lote, movimientos (RF-13), apertura Padre-Hijo (RF-08),
  * mermas (RF-14), ajustes manuales y bloqueo de caducados (RF-16).
  */
 @Service
@@ -100,7 +100,7 @@ public class GestionInventario {
         movimientoDAO.insertar(m);
         evaluador.evaluarProducto(productoId);
         evaluador.evaluarVencimientos();
-        return loteDAO.deProducto(productoId).stream().filter(l -> l.id() == loteId).findFirst().orElseThrow();
+        return loteDAO.deProducto(productoId).stream().filter(l -> l.idLote() == loteId).findFirst().orElseThrow();
     }
 
     // ------------------------------------------------------------------ salidas
@@ -118,7 +118,7 @@ public class GestionInventario {
         BigDecimal costo = BigDecimal.ZERO;
         List<Lote> lotes = loteDAO.conExistencias(p.id());
         BigDecimal disponible = lotes.stream().filter(l -> !soloVigentes || !l.caducado(hoy))
-                .map(Lote::cantidadDisponible).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(Lote::cantidad).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (disponible.compareTo(cantidad) < 0) {
             throw new NegocioException("STOCK_INSUFICIENTE", "Existencias insuficientes de " + p.nombre() + ": disponible "
                     + EvaluadorAlertas.fmt(disponible) + ", solicitado " + EvaluadorAlertas.fmt(cantidad) + ".");
@@ -130,13 +130,13 @@ public class GestionInventario {
             if (soloVigentes && l.caducado(hoy)) {
                 continue;
             }
-            BigDecimal tomar = l.cantidadDisponible().min(restante);
-            loteDAO.descontar(l.id(), tomar);
-            if (l.cantidadDisponible().compareTo(tomar) == 0) {
-                alertaDAO.cerrarDeLote(l.id());
+            BigDecimal tomar = l.cantidad().min(restante);
+            loteDAO.descontar(l.idLote(), tomar);
+            if (l.cantidad().compareTo(tomar) == 0) {
+                alertaDAO.cerrarDeLote(l.idLote());
             }
             BigDecimal stock = productoDAO.sumarStock(p.id(), tomar.negate());
-            MovimientoInventario m = new MovimientoInventario(p.id(), l.id(), tipo, tomar, l.costoUnitario(), referencia, motivo, usuarioId);
+            MovimientoInventario m = new MovimientoInventario(p.id(), l.idLote(), tipo, tomar, l.costoUnitario(), referencia, motivo, usuarioId);
             m.setStockResultante(stock);
             if (creados != null) {
                 creados.add(m);
@@ -158,34 +158,32 @@ public class GestionInventario {
     @Transactional
     public Map<String, Object> abrirEmpaque(long hijoId, long usuarioId) {
         Producto hijo = productoBloqueado(hijoId);
-        if (hijo.productoPadreId() == null || hijo.factorConversion() == null) {
-            throw new NegocioException("REGLA_PADRE_HIJO", hijo.nombre() + " no tiene un empaque padre configurado.");
-        }
+        BigDecimal unidades = hijo.abrirEmpaque();   // Producto.abrirEmpaque() del diagrama de clases (valida RF-04)
         Producto padre = productoBloqueado(hijo.productoPadreId());
         LocalDate hoy = LocalDate.now();
         Lote lotePadre = loteDAO.conExistencias(padre.id()).stream()
-                .filter(l -> !l.caducado(hoy) && l.cantidadDisponible().compareTo(BigDecimal.ONE) >= 0)
+                .filter(l -> !l.caducado(hoy) && l.cantidad().compareTo(BigDecimal.ONE) >= 0)
                 .findFirst()
                 .orElseThrow(() -> new NegocioException("STOCK_INSUFICIENTE", "No hay empaques vigentes de " + padre.nombre() + " para abrir."));
         String ref = "APERTURA-" + padre.codigo();
-        loteDAO.descontar(lotePadre.id(), BigDecimal.ONE);
-        if (lotePadre.cantidadDisponible().compareTo(BigDecimal.ONE) == 0) {
-            alertaDAO.cerrarDeLote(lotePadre.id());
+        loteDAO.descontar(lotePadre.idLote(), BigDecimal.ONE);
+        if (lotePadre.cantidad().compareTo(BigDecimal.ONE) == 0) {
+            alertaDAO.cerrarDeLote(lotePadre.idLote());
         }
         BigDecimal stockPadre = productoDAO.sumarStock(padre.id(), BigDecimal.ONE.negate());
-        MovimientoInventario salida = new MovimientoInventario(padre.id(), lotePadre.id(), TipoMovimiento.APERTURA_PADRE,
+        MovimientoInventario salida = new MovimientoInventario(padre.id(), lotePadre.idLote(), TipoMovimiento.APERTURA_PADRE,
                 BigDecimal.ONE, lotePadre.costoUnitario(), ref, "Apertura para fraccionar en " + hijo.nombre(), usuarioId);
         salida.setStockResultante(stockPadre);
         movimientoDAO.insertar(salida);
 
         BigDecimal costoHijo = hijo.calcularCostoReal(lotePadre.costoUnitario());
-        Lote nuevo = ingresarLote(hijo.id(), lotePadre.codigoLote() + "-F", lotePadre.fechaVencimiento(), hijo.factorConversion(),
+        Lote nuevo = ingresarLote(hijo.id(), lotePadre.codigoLote() + "-F", lotePadre.fechaVencimiento(), unidades,
                 costoHijo, null, TipoMovimiento.APERTURA_HIJO, ref, "Fraccionamiento de 1 " + padre.nombre(), usuarioId);
         evaluador.evaluarProducto(padre.id());
         bitacora.registrar(usuarioId, "APERTURA_EMPAQUE", "PRODUCTO", hijo.id(), "Se abrio 1 " + padre.nombre() + " -> "
                 + EvaluadorAlertas.fmt(hijo.factorConversion()) + " de " + hijo.nombre());
-        return Map.of("padre", padre.nombre(), "hijo", hijo.nombre(), "cantidadGenerada", hijo.factorConversion(),
-                "loteGenerado", nuevo.codigoLote(), "stockHijo", productoDAO.buscarPorId(hijo.id()).orElseThrow().stockActual(),
+        return Map.of("padre", padre.nombre(), "hijo", hijo.nombre(), "cantidadGenerada", unidades,
+                "loteGenerado", nuevo.codigoLote(), "stockHijo", productoDAO.buscarPorId(hijo.id()).orElseThrow().stock(),
                 "stockPadre", stockPadre);
     }
 
@@ -199,12 +197,12 @@ public class GestionInventario {
         if (causa == null) {
             throw new NegocioException("DATOS_INVALIDOS", "Seleccione la causa de la merma.");
         }
-        if (p.stockActual().compareTo(cant) < 0) {
+        if (p.stock().compareTo(cant) < 0) {
             throw new NegocioException("STOCK_INSUFICIENTE", "La merma no puede superar el stock actual ("
-                    + EvaluadorAlertas.fmt(p.stockActual()) + ").");
+                    + EvaluadorAlertas.fmt(p.stock()) + ").");
         }
         BigDecimal tolerancia = parametroDAO.decimal(ParametroDAO.TOLERANCIA_MERMA, "2");
-        BigDecimal porcentaje = cant.multiply(BigDecimal.valueOf(100)).divide(p.stockActual(), 3, RoundingMode.HALF_UP);
+        BigDecimal porcentaje = cant.multiply(BigDecimal.valueOf(100)).divide(p.stock(), 3, RoundingMode.HALF_UP);
         Merma propuesta = new Merma();
         propuesta.setPorcentaje(porcentaje);
         boolean supera = propuesta.excedeTolerancia(tolerancia);

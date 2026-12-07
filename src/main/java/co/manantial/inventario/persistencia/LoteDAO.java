@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 import co.manantial.inventario.modelo.catalogo.Lote;
 
 @Repository
-public class LoteDAO {
+public class LoteDAO implements Repositorio {
 
     private static final String SELECT = "SELECT l.*, p.nombre AS producto_nombre FROM lote l JOIN producto p ON p.id = l.producto_id";
 

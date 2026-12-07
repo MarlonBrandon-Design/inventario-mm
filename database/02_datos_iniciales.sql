@@ -4,6 +4,7 @@
 --    admin    / Admin2026*    (ADMINISTRADOR)
 --    tendero  / Tendero2026*  (TENDERO)
 -- =====================================================================
+SET NAMES utf8mb4;
 USE inventario_mm;
 
 INSERT INTO usuario (nombre_usuario, nombre_completo, password_hash, rol) VALUES
@@ -18,10 +19,10 @@ INSERT INTO categoria (nombre, descripcion) VALUES
  ('Aceites', 'Aceites y grasas'),
  ('Huevos',  'Huevos por panal y por unidad');
 
-INSERT INTO proveedor (nit, nombre, telefono, email) VALUES
- ('900123456-1', 'Distribuidora La Cosecha', '3001234567', 'pedidos@lacosecha.example'),
- ('800987654-2', 'Lacteos del Valle',        '3109876543', 'ventas@lacteosvalle.example'),
- ('901555222-3', 'Avicola San Jose',         '3205552222', 'avicola@sanjose.example');
+INSERT INTO proveedor (empresa_marca, preventista_nombre, telefono) VALUES
+ ('Distribuidora La Cosecha', 'Carlos Pérez',  '3001234567'),
+ ('Lacteos del Valle',        'Diana Gómez',   '3109876543'),
+ ('Avicola San Jose',         'Jorge Ramírez', '3205552222');
 
 -- Productos (id fijo para enlazar Padre-Hijo)
 INSERT INTO producto (id, codigo, nombre, categoria_id, proveedor_id, unidad_medida, es_fraccionado, es_perecedero,

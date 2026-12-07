@@ -1,3 +1,10 @@
 package co.manantial.inventario.modelo.compras;
 
-public record Proveedor(Long id, String nit, String nombre, String telefono, String email, boolean activo) { }
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+/**
+ * Clase Proveedor del diagrama de clases: idProveedor, empresaMarca, preventistaNombre, telefono.
+ * Un proveedor recibe 0..* ordenes de compra. "activo" permite inactivarlo sin borrar su historial.
+ */
+public record Proveedor(@JsonProperty("id") Long idProveedor, String empresaMarca, String preventistaNombre,
+                        String telefono, boolean activo) { }

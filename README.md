@@ -72,7 +72,7 @@ Navegador (Vista)  --HTTPS + JSON-->  Controlador  -->  Modelo (4 paquetes)  -->
 
 | Capa / paquete UML | Código |
 |---|---|
-| **Vista** (UILogin, UIPanelAdministrador, UIPanelTendero, UIPuntoVenta, UIRegistroMerma, UICatalogoProductos, UIInventario, UIOrdenCompra, UIRecepcionMercancia, UIAlertas, UIReportes, UIHistorialVentas, UIGestionUsuarios, UIBitacora, UIParametros) | `src/main/resources/static/` (`js/vistas/*.js`) |
+| **Vista** (UIlogin, UIPanelAdministrador, UIPanelTendero, UIPuntoVenta, UIRegistroMerma, UICatalogoProductos, UIInventario, UIOrdenCompra, UIRecepcionMercancia, UIAlertas, UIReportes, UIHistorialVentas, UIGestionUsuarios, UIBitacora, UIParametros) | `src/main/resources/static/` (`js/vistas/*.js`) |
 | **Controlador** (ControlAcceso, ControlVenta + ControlPago, ControlCatalogo, ControlInventario + ControlMerma, ControlCompra + ControlRecepcion, ControlAlertas + ControlReportes) | `controlador/` |
 | **Configuración transversal** (InterceptorSeguridad, RequiereRol, Sesion, ManejadorErrores, NegocioException, CertificadoHttps) | `config/` |
 | **Modelo · Usuarios y Accesos** (Usuario, Rol, BitacoraAuditoria) | `modelo/usuarios/` |
@@ -81,9 +81,15 @@ Navegador (Vista)  --HTTPS + JSON-->  Controlador  -->  Modelo (4 paquetes)  -->
 | **Modelo · Compras y Proveedores** (Proveedor, OrdenCompra, DetalleOrdenCompra, RecepcionMercancia, NotaRechazoParcial, EstadoOrden: PENDIENTE, RECIBIDA_PARCIAL, RECIBIDA, CANCELADA) | `modelo/compras/` |
 | **Persistencia** (ConexionBD, UsuarioDAO, BitacoraDAO, ProductoDAO, CategoriaDAO, LoteDAO, MovimientoDAO, AlertaDAO, ParametroDAO, VentaDAO, ProveedorDAO, OrdenCompraDAO, RecepcionDAO, ReporteDAO, RespaldoBD) | `persistencia/` |
 
-Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante una clase de servicio:
-`GestionUsuarios` (IGestionUsuarios), `GestionCatalogo` + `GestionInventario` + `EvaluadorAlertas` (IGestionInventario),
-`GestionVentas` (IGestionVentas) y `GestionCompras` (IGestionCompras).
+Las interfaces son las del diagrama de componentes y los controladores solo dependen de ellas:
+`IAutenticar` (la implementa `GestionUsuarios`), `ICobrar` (`GestionVentas`),
+`ICatalogo` (`CatalogoInventario`, que agrupa `GestionCatalogo`, `GestionInventario` y `EvaluadorAlertas`)
+e `IStock` (`GestionCompras`). Todos los DAO y `RespaldoBD` implementan `Repositorio`.
+
+Atributos alineados con el diagrama de clases final: `Usuario(idUsuario, nombreUsuario, contraseñaHash, rol)` con `autenticar()`,
+`Proveedor(idProveedor, empresaMarca, preventistaNombre, telefono)`, `RecepcionMercancia(pesoFacturado, pesoRecibido)` con
+`hayDiscrepancia()`, `Producto.abrirEmpaque()` y `OrdenCompra.generarSugerencia()`. Al crear un producto se puede
+registrar un stock inicial con su fecha de vencimiento (CUS-11).
 
 ---
 
@@ -127,7 +133,7 @@ Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante 
 ## 6. Pruebas
 
 ```bash
-mvn test     # 16 pruebas unitarias (JUnit 5 + Mockito) de las reglas del negocio
+mvn test     # 20 pruebas unitarias (JUnit 5 + Mockito) de las reglas del negocio
 ```
 
 - `ReglasNegocioTest`: subtotal (RF-05), 3 decimales (IH-01), enteros por unidad, caducidad (RF-16).

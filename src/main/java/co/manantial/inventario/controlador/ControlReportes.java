@@ -18,56 +18,40 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.NegocioException;
 import co.manantial.inventario.config.RequiereRol;
-import co.manantial.inventario.modelo.usuarios.BitacoraAuditoria;
 import co.manantial.inventario.modelo.usuarios.Rol;
-import co.manantial.inventario.persistencia.AlertaDAO;
-import co.manantial.inventario.persistencia.BitacoraDAO;
-import co.manantial.inventario.persistencia.ReporteDAO;
-import co.manantial.inventario.persistencia.RespaldoBD;
+import co.manantial.inventario.modelo.catalogo.ICatalogo;
+import co.manantial.inventario.modelo.ventas.ICobrar;
 
-/** IAlertasReportes: panel ejecutivo (IU-02), informes exportables (RF-17) y consulta de la bitacora (AS-07). Solo ADMINISTRADOR. */
+/**
+ * Componente "Controlador AlertasReportes": ofrece IAlertasReportes a UIAlertasReportes y usa ICatalogo e ICobrar.
+ * Panel ejecutivo (IU-02), informes exportables (RF-17) y respaldo manual (AS-04). Solo ADMINISTRADOR.
+ */
 @RestController
 @RequestMapping("/api")
 @RequiereRol(Rol.ADMINISTRADOR)
 public class ControlReportes {
 
-    private final AlertaDAO alertaDAO;
-    private final ReporteDAO reporteDAO;
-    private final BitacoraDAO bitacora;
+    private final ICatalogo catalogo;
+    private final ICobrar ventas;
 
-    private final RespaldoBD respaldo;
-
-    public ControlReportes(AlertaDAO alertaDAO, ReporteDAO reporteDAO, BitacoraDAO bitacora, RespaldoBD respaldo) {
-        this.alertaDAO = alertaDAO;
-        this.reporteDAO = reporteDAO;
-        this.bitacora = bitacora;
-        this.respaldo = respaldo;
+    public ControlReportes(ICatalogo catalogo, ICobrar ventas) {
+        this.catalogo = catalogo;
+        this.ventas = ventas;
     }
 
     /** AS-04: respaldo manual ademas del automatico diario. */
     @org.springframework.web.bind.annotation.PostMapping("/admin/respaldo")
     public Map<String, Object> respaldoAhora() {
-        java.io.File f = respaldo.ejecutar();
-        if (f == null) {
-            throw new NegocioException("RESPALDO_FALLIDO", "No se pudo crear el respaldo. Verifique que mysqldump este instalado en el servidor.");
-        }
+        java.io.File f = catalogo.respaldarBaseDatos();
         return Map.of("archivo", f.getName(), "bytes", f.length());
-    }
-
-    /** Bitacora de auditoria inalterable (AS-07). */
-    @GetMapping("/admin/bitacora")
-    public List<BitacoraAuditoria> bitacora(@RequestParam(required = false) LocalDate desde,
-                                            @RequestParam(required = false) LocalDate hasta) {
-        LocalDate h = hasta == null ? LocalDate.now() : hasta;
-        return bitacora.listar(desde == null ? h.minusDays(30) : desde, h);
     }
 
     @GetMapping("/panel")
     public Map<String, Object> panel() {
         LocalDate hoy = LocalDate.now();
-        Map<String, Object> r = new LinkedHashMap<>(reporteDAO.metricasDelDia(hoy));
-        r.put("ventasUltimos7Dias", reporteDAO.ventasUltimosDias(hoy.minusDays(6)));
-        r.put("alertas", alertaDAO.listar(true).stream().limit(8).toList());
+        Map<String, Object> r = new LinkedHashMap<>(ventas.metricasDelDia(hoy));
+        r.put("ventasUltimos7Dias", ventas.ventasUltimosDias(hoy.minusDays(6)));
+        r.put("alertas", catalogo.alertas(true).stream().limit(8).toList());
         return r;
     }
 
@@ -82,10 +66,10 @@ public class ControlReportes {
             throw new NegocioException("DATOS_INVALIDOS", "La fecha inicial no puede ser posterior a la final.");
         }
         List<Map<String, Object>> filas = switch (tipo) {
-            case "inventario" -> reporteDAO.estadoInventario();
-            case "movimientos" -> reporteDAO.movimientosResumen(d, h);
-            case "mermas" -> reporteDAO.perdidasPorMerma(d, h);
-            case "ventas" -> reporteDAO.ventasPorProducto(d, h);
+            case "inventario" -> catalogo.estadoInventario();
+            case "movimientos" -> catalogo.movimientosResumen(d, h);
+            case "mermas" -> catalogo.perdidasPorMerma(d, h);
+            case "ventas" -> ventas.ventasPorProducto(d, h);
             default -> throw new NegocioException("NO_ENCONTRADO", "Tipo de reporte desconocido.");
         };
         if ("csv".equalsIgnoreCase(formato)) {

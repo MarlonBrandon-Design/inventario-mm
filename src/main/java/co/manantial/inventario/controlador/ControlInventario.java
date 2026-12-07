@@ -14,14 +14,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.RequiereRol;
 import co.manantial.inventario.config.Sesion;
-import co.manantial.inventario.modelo.catalogo.GestionInventario;
+import co.manantial.inventario.modelo.catalogo.ICatalogo;
 import co.manantial.inventario.modelo.catalogo.MovimientoInventario;
 import co.manantial.inventario.modelo.catalogo.Producto;
 import co.manantial.inventario.modelo.catalogo.TipoMovimiento;
 import co.manantial.inventario.modelo.usuarios.Rol;
-import co.manantial.inventario.persistencia.MovimientoDAO;
 
-/** IGestionCatalogo: apertura Padre-Hijo (RF-08), ajustes manuales y consulta de movimientos (RF-13). Las mermas estan en ControlMerma. */
+/** Componente "Controlador inventario" (ofrece IGestionCatalogo, usa ICatalogo): apertura Padre-Hijo (RF-08), ajustes manuales y consulta de movimientos (RF-13). Las mermas estan en ControlMerma. */
 @RestController
 @RequestMapping("/api/inventario")
 public class ControlInventario {
@@ -29,13 +28,11 @@ public class ControlInventario {
     public record SolicitudAjuste(Long productoId, boolean positivo, BigDecimal cantidad, String motivo, LocalDate fechaVencimiento,
                                   BigDecimal costoUnitario) { }
 
-    private final GestionInventario inventario;
-    private final MovimientoDAO movimientoDAO;
+    private final ICatalogo inventario;
     private final Sesion sesion;
 
-    public ControlInventario(GestionInventario inventario, MovimientoDAO movimientoDAO, Sesion sesion) {
+    public ControlInventario(ICatalogo inventario, Sesion sesion) {
         this.inventario = inventario;
-        this.movimientoDAO = movimientoDAO;
         this.sesion = sesion;
     }
 
@@ -60,6 +57,6 @@ public class ControlInventario {
                                                   @RequestParam(required = false) Long productoId,
                                                   @RequestParam(required = false) TipoMovimiento tipo) {
         LocalDate h = hasta == null ? LocalDate.now() : hasta;
-        return movimientoDAO.listar(desde == null ? h.minusDays(7) : desde, h, productoId, tipo);
+        return inventario.movimientos(desde, h, productoId, tipo);
     }
 }

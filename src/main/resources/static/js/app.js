@@ -2,7 +2,7 @@
 import { api, post, cuandoExpire } from './api.js';
 import { t, aplicarTextos, alternarIdioma } from './i18n.js';
 import { abrirModal, cerrarModal, modalAbierto, aviso, mostrarError, esc, leerFormulario } from './ui.js';
-import { iniciarLogin, mostrarLogin } from './vistas/UILogin.js';
+import { iniciarLogin, mostrarLogin } from './vistas/UIlogin.js';
 
 const RUTAS = {
   panel:      { m: './vistas/UIPanelAdministrador.js',      roles: ['ADMINISTRADOR'], grupo: 'menuOperacion' },

@@ -11,12 +11,12 @@ import co.manantial.inventario.modelo.usuarios.Rol;
 import co.manantial.inventario.modelo.usuarios.Usuario;
 
 @Repository
-public class UsuarioDAO {
+public class UsuarioDAO implements Repositorio {
 
-    private static final String COLS = "id, nombre_usuario, nombre_completo, rol, activo, creado_en";
+    private static final String COLS = "id, nombre_usuario, password_hash, nombre_completo, rol, activo, creado_en";
     private static final RowMapper<Usuario> MAPA = (rs, i) -> new Usuario(rs.getLong("id"), rs.getString("nombre_usuario"),
-            rs.getString("nombre_completo"), Rol.valueOf(rs.getString("rol")), rs.getBoolean("activo"),
-            ConexionBD.fechaHora(rs, "creado_en"));
+            rs.getString("password_hash"), Rol.valueOf(rs.getString("rol")), rs.getBoolean("activo"),
+            rs.getString("nombre_completo"), ConexionBD.fechaHora(rs, "creado_en"));
 
     private final JdbcTemplate jdbc;
 

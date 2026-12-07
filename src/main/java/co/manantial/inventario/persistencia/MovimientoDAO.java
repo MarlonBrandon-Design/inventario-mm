@@ -13,7 +13,7 @@ import co.manantial.inventario.modelo.catalogo.MovimientoInventario;
 import co.manantial.inventario.modelo.catalogo.TipoMovimiento;
 
 @Repository
-public class MovimientoDAO {
+public class MovimientoDAO implements Repositorio {
 
     private final JdbcTemplate jdbc;
 
@@ -27,7 +27,7 @@ public class MovimientoDAO {
                                                    referencia, motivo, usuario_id) VALUES (?,?,?,?,?,?,?,?,?)""",
                 m.getProductoId(), m.getLoteId(), m.getTipo(), m.getCantidad(), m.getStockResultante(), m.getCostoUnitario(),
                 m.getReferencia(), m.getMotivo(), m.getUsuarioId());
-        m.setId(id);
+        m.setIdMovimiento(id);
         if (m instanceof Merma merma) {
             jdbc.update("INSERT INTO merma (movimiento_id, causa, porcentaje, costo_perdida, supera_tolerancia, justificacion) VALUES (?,?,?,?,?,?)",
                     id, merma.getCausa().name(), merma.getPorcentaje(), merma.getCostoPerdida(), merma.isSuperaTolerancia(),
@@ -53,7 +53,7 @@ public class MovimientoDAO {
         sql.append(" ORDER BY m.fecha DESC, m.id DESC LIMIT 5000");
         return jdbc.query(sql.toString(), (rs, i) -> {
             MovimientoInventario m = new MovimientoInventario();
-            m.setId(rs.getLong("id"));
+            m.setIdMovimiento(rs.getLong("id"));
             m.setProductoId(rs.getLong("producto_id"));
             m.setProductoNombre(rs.getString("producto_nombre"));
             m.setLoteId(ConexionBD.largo(rs, "lote_id"));
@@ -77,7 +77,7 @@ public class MovimientoDAO {
                 JOIN producto p ON p.id = m.producto_id JOIN usuario u ON u.id = m.usuario_id
                 WHERE m.fecha >= ? AND m.fecha < ? ORDER BY m.fecha DESC""", (rs, i) -> {
             Merma m = new Merma();
-            m.setId(rs.getLong("id"));
+            m.setIdMovimiento(rs.getLong("id"));
             m.setProductoId(rs.getLong("producto_id"));
             m.setProductoNombre(rs.getString("producto_nombre"));
             m.setLoteId(ConexionBD.largo(rs, "lote_id"));

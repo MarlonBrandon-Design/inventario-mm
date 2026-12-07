@@ -72,16 +72,15 @@ function verOrden(o, recargar) {
 async function proveedores(v) {
   const lista = await get('/compras/proveedores');
   v.innerHTML = `<div class="acciones" style="margin:0 0 12px"><button class="btn primario" id="nuevo">+ ${t('nuevo')} proveedor</button></div>` + tabla([
-    { t: 'NIT', v: p => p.nit }, { t: t('nombre'), v: p => p.nombre }, { t: 'Teléfono', v: p => p.telefono || '' }, { t: 'Correo', v: p => p.email || '' },
+    { t: t('empresaMarca'), v: p => p.empresaMarca }, { t: t('preventista'), v: p => p.preventistaNombre || '' }, { t: t('telefono'), v: p => p.telefono || '' },
     { t: t('estado'), html: p => p.activo ? '<span class="chip VERDE">Activo</span>' : '<span class="chip gris">Inactivo</span>' },
     { t: '', html: p => `<button class="btn enlace" data-ed="${p.id}">${t('editar')}</button>` }
   ], lista);
   const form = p => {
     const m = abrirModal(`<h3>Proveedor</h3><form class="rejilla">
-      <label>NIT<input name="nit" required maxlength="20" value="${esc(p?.nit ?? '')}"></label>
-      <label>${t('nombre')}<input name="nombre" required maxlength="120" value="${esc(p?.nombre ?? '')}"></label>
-      <label>Teléfono<input name="telefono" maxlength="30" value="${esc(p?.telefono ?? '')}"></label>
-      <label>Correo<input type="email" name="email" maxlength="120" value="${esc(p?.email ?? '')}"></label>
+      <label>${t('empresaMarca')}<input name="empresaMarca" required maxlength="120" value="${esc(p?.empresaMarca ?? '')}"></label>
+      <label>${t('preventista')}<input name="preventistaNombre" maxlength="120" value="${esc(p?.preventistaNombre ?? '')}"></label>
+      <label>${t('telefono')}<input name="telefono" maxlength="30" value="${esc(p?.telefono ?? '')}"></label>
       ${p ? `<label class="check"><input type="checkbox" name="activo" ${p.activo ? 'checked' : ''}> Activo</label>` : ''}
       <div class="acciones"><button type="button" class="btn secundario" data-cerrar>${t('cancelar')}</button><button class="btn primario">${t('guardar')}</button></div></form>`);
     m.querySelector('form').onsubmit = async ev => {

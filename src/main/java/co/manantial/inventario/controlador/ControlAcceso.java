@@ -1,5 +1,6 @@
 package co.manantial.inventario.controlador;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -9,18 +10,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.RequiereRol;
 import co.manantial.inventario.config.Sesion;
-import co.manantial.inventario.modelo.usuarios.GestionUsuarios;
+import co.manantial.inventario.modelo.usuarios.BitacoraAuditoria;
+import co.manantial.inventario.modelo.usuarios.IAutenticar;
 import co.manantial.inventario.modelo.usuarios.Rol;
 import co.manantial.inventario.modelo.usuarios.Usuario;
-import co.manantial.inventario.persistencia.BitacoraDAO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
-/** IAutenticacion: inicio y cierre de sesion (RF-01) y administracion de perfiles y roles (RF-02). */
+/**
+ * Componente "Controlador acceso": ofrece la interfaz IAutenticacion a UIAcceso y usa IAutenticar del Modelo.
+ * Inicio y cierre de sesion (RF-01) y administracion de perfiles y roles (RF-02) y consulta de la bitacora (AS-07).
+ */
 @RestController
 @RequestMapping("/api")
 public class ControlAcceso {
@@ -31,13 +36,11 @@ public class ControlAcceso {
     public record EdicionUsuario(String nombreCompleto, Rol rol, boolean activo) { }
     public record NuevaClave(String clave) { }
 
-    private final GestionUsuarios usuarios;
-    private final BitacoraDAO bitacora;
+    private final IAutenticar usuarios;
     private final Sesion sesion;
 
-    public ControlAcceso(GestionUsuarios usuarios, BitacoraDAO bitacora, Sesion sesion) {
+    public ControlAcceso(IAutenticar usuarios, Sesion sesion) {
         this.usuarios = usuarios;
-        this.bitacora = bitacora;
         this.sesion = sesion;
     }
 
@@ -49,7 +52,6 @@ public class ControlAcceso {
             anterior.invalidate();   // evita fijacion de sesion
         }
         req.getSession(true).setAttribute(Sesion.ATRIBUTO_USUARIO, u);
-        bitacora.registrar(u.id(), "INICIO_SESION", "USUARIO", u.id(), "Ingreso de " + u.nombreUsuario());
         return u;
     }
 
@@ -99,5 +101,13 @@ public class ControlAcceso {
     public Map<String, String> restablecerClave(@PathVariable long id, @RequestBody NuevaClave c) {
         usuarios.restablecerClave(id, c.clave(), sesion.idUsuario());
         return Map.of("mensaje", "Contrasena restablecida");
+    }
+
+    /** Bitacora de auditoria inalterable (AS-07). */
+    @GetMapping("/admin/bitacora")
+    @RequiereRol(Rol.ADMINISTRADOR)
+    public List<BitacoraAuditoria> bitacora(@RequestParam(required = false) LocalDate desde,
+                                            @RequestParam(required = false) LocalDate hasta) {
+        return usuarios.consultarBitacora(desde, hasta);
     }
 }

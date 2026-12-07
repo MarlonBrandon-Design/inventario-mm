@@ -14,22 +14,22 @@ import org.springframework.web.bind.annotation.RestController;
 import co.manantial.inventario.config.RequiereRol;
 import co.manantial.inventario.config.Sesion;
 import co.manantial.inventario.modelo.compras.EstadoOrden;
-import co.manantial.inventario.modelo.compras.GestionCompras;
+import co.manantial.inventario.modelo.compras.IStock;
 import co.manantial.inventario.modelo.compras.OrdenCompra;
 import co.manantial.inventario.modelo.compras.Proveedor;
 import co.manantial.inventario.modelo.usuarios.Rol;
 
-/** IAbastecimiento: proveedores, sugerencias (RF-11) y ordenes de compra. La recepcion esta en ControlRecepcion. */
+/** Componente "Controlador compras" (ofrece IAbastecimiento, usa IStock): proveedores, sugerencias (RF-11) y ordenes de compra. La recepcion esta en ControlRecepcion. */
 @RestController
 @RequestMapping("/api/compras")
 public class ControlCompra {
 
-    public record SolicitudOrden(Long proveedorId, List<GestionCompras.ItemOrden> items, String observaciones) { }
+    public record SolicitudOrden(Long proveedorId, List<IStock.ItemOrden> items, String observaciones) { }
 
-    private final GestionCompras compras;
+    private final IStock compras;
     private final Sesion sesion;
 
-    public ControlCompra(GestionCompras compras, Sesion sesion) {
+    public ControlCompra(IStock compras, Sesion sesion) {
         this.compras = compras;
         this.sesion = sesion;
     }
@@ -51,10 +51,18 @@ public class ControlCompra {
         return compras.guardarProveedor(id, p, sesion.idUsuario());
     }
 
+    /** RF-11 y CUS-06: el Administrador y el Tendero ven las sugerencias; al Tendero no se le envia el costo (RF-02). */
     @GetMapping("/sugerencias")
-    @RequiereRol(Rol.ADMINISTRADOR)
     public List<Map<String, Object>> sugerencias() {
-        return compras.generarSugerencias();
+        List<Map<String, Object>> grupos = compras.generarSugerencias();
+        if (!sesion.usuarioActual().esAdministrador()) {
+            for (Map<String, Object> g : grupos) {
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> items = (List<Map<String, Object>>) g.get("items");
+                items.forEach(i -> i.remove("costoUnitario"));
+            }
+        }
+        return grupos;
     }
 
     @GetMapping("/ordenes")

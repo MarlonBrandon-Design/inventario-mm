@@ -35,13 +35,12 @@ CREATE TABLE bitacora_auditoria (                     -- AS-07
 -- ---------------------------------------------------------------------
 -- Paquete: Compras y Proveedores (proveedor se crea antes que producto)
 -- ---------------------------------------------------------------------
-CREATE TABLE proveedor (
-  id        BIGINT AUTO_INCREMENT PRIMARY KEY,
-  nit       VARCHAR(20)  NOT NULL UNIQUE,
-  nombre    VARCHAR(120) NOT NULL,
-  telefono  VARCHAR(30)  NULL,
-  email     VARCHAR(120) NULL,
-  activo    BOOLEAN NOT NULL DEFAULT TRUE
+CREATE TABLE proveedor (                              -- clase Proveedor
+  id                  BIGINT AUTO_INCREMENT PRIMARY KEY,   -- idProveedor
+  empresa_marca       VARCHAR(120) NOT NULL UNIQUE,         -- empresaMarca
+  preventista_nombre  VARCHAR(120) NULL,                    -- preventistaNombre
+  telefono            VARCHAR(30)  NULL,
+  activo              BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -112,8 +111,9 @@ CREATE TABLE recepcion_mercancia (                    -- RF-12
   numero_documento VARCHAR(40) NOT NULL,                 -- factura o remision
   usuario_id       BIGINT NOT NULL,
   fecha            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  peso_facturado   DECIMAL(10,3) NOT NULL DEFAULT 0,      -- pesoFacturado (RF-12)
+  peso_recibido    DECIMAL(10,3) NOT NULL DEFAULT 0,      -- pesoRecibido (RF-12)
   total            DECIMAL(14,2) NOT NULL DEFAULT 0,
-  con_novedad      BOOLEAN NOT NULL DEFAULT FALSE,
   CONSTRAINT fk_rec_orden FOREIGN KEY (orden_compra_id) REFERENCES orden_compra(id),
   CONSTRAINT fk_rec_proveedor FOREIGN KEY (proveedor_id) REFERENCES proveedor(id),
   CONSTRAINT fk_rec_usuario FOREIGN KEY (usuario_id) REFERENCES usuario(id),

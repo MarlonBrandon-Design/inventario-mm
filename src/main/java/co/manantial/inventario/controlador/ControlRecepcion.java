@@ -10,21 +10,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.manantial.inventario.config.Sesion;
-import co.manantial.inventario.modelo.compras.GestionCompras;
+import co.manantial.inventario.modelo.compras.IStock;
 import co.manantial.inventario.modelo.compras.RecepcionMercancia;
 
-/** IAbastecimiento: CU Registrar entrada y RF-12 (Nota de Rechazo Parcial). Tendero y Administrador. */
+/** Componente "Controlador compras" (ofrece IAbastecimiento, usa IStock): CU Registrar entrada y RF-12 (Nota de Rechazo Parcial). Tendero y Administrador. */
 @RestController
 @RequestMapping("/api/compras/recepciones")
 public class ControlRecepcion {
 
     public record SolicitudRecepcion(Long proveedorId, Long ordenCompraId, String numeroDocumento,
-                                     List<GestionCompras.ItemRecepcion> items) { }
+                                     List<IStock.ItemRecepcion> items) { }
 
-    private final GestionCompras compras;
+    private final IStock compras;
     private final Sesion sesion;
 
-    public ControlRecepcion(GestionCompras compras, Sesion sesion) {
+    public ControlRecepcion(IStock compras, Sesion sesion) {
         this.compras = compras;
         this.sesion = sesion;
     }

@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class ParametroDAO {
+public class ParametroDAO implements Repositorio {
 
     public static final String TOLERANCIA_MERMA = "TOLERANCIA_MERMA_PCT";
     public static final String DIAS_VENCIMIENTO = "DIAS_ALERTA_VENCIMIENTO";

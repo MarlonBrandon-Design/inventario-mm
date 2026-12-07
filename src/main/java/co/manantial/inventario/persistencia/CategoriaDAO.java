@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 import co.manantial.inventario.modelo.catalogo.Categoria;
 
 @Repository
-public class CategoriaDAO {
+public class CategoriaDAO implements Repositorio {
 
     private static final RowMapper<Categoria> MAPA = (rs, i) -> new Categoria(rs.getLong("id"), rs.getString("nombre"),
             rs.getString("descripcion"), rs.getBoolean("activa"));

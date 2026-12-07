@@ -22,16 +22,12 @@ import co.manantial.inventario.persistencia.ProveedorDAO;
 import co.manantial.inventario.persistencia.RecepcionDAO;
 
 /**
- * Interfaz IGestionCompras: proveedores, sugerencias y ordenes de compra (RF-11)
+ * Implementa la interfaz IStock del componente "Compras y Proveedores": proveedores, sugerencias y ordenes de compra (RF-11)
  * y recepcion de mercancia con Nota de Rechazo Parcial (RF-12, CU Registrar entrada).
  */
 @Service
-public class GestionCompras {
+public class GestionCompras implements IStock {
 
-    public record ItemOrden(Long productoId, BigDecimal cantidad, BigDecimal costoUnitario) { }
-
-    public record ItemRecepcion(Long productoId, BigDecimal cantidadFacturada, BigDecimal cantidadRecibida,
-                                BigDecimal costoUnitario, LocalDate fechaVencimiento, String codigoLote, String motivoDiferencia) { }
 
     private final ProveedorDAO proveedorDAO;
     private final ProductoDAO productoDAO;
@@ -52,24 +48,26 @@ public class GestionCompras {
 
     // ------------------------------------------------------------------ proveedores
 
+    @Override
     public List<Proveedor> proveedores() {
         return proveedorDAO.listar();
     }
 
+    @Override
     @Transactional
     public Proveedor guardarProveedor(Long id, Proveedor p, long usuarioId) {
-        if (p.nit() == null || p.nit().isBlank() || p.nombre() == null || p.nombre().isBlank()) {
-            throw new NegocioException("DATOS_INVALIDOS", "NIT y nombre del proveedor son obligatorios.");
+        if (p.empresaMarca() == null || p.empresaMarca().isBlank()) {
+            throw new NegocioException("DATOS_INVALIDOS", "La empresa o marca del proveedor es obligatoria.");
         }
         long idFinal;
         if (id == null) {
             idFinal = proveedorDAO.insertar(p);
-            bitacora.registrar(usuarioId, "CREAR", "PROVEEDOR", idFinal, p.nit() + " - " + p.nombre());
+            bitacora.registrar(usuarioId, "CREAR", "PROVEEDOR", idFinal, p.empresaMarca());
         } else {
             proveedorDAO.buscar(id).orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "El proveedor no existe."));
             proveedorDAO.actualizar(id, p);
             idFinal = id;
-            bitacora.registrar(usuarioId, p.activo() ? "MODIFICAR" : "INACTIVAR", "PROVEEDOR", id, p.nit() + " - " + p.nombre());
+            bitacora.registrar(usuarioId, p.activo() ? "MODIFICAR" : "INACTIVAR", "PROVEEDOR", id, p.empresaMarca());
         }
         return proveedorDAO.buscar(idFinal).orElseThrow();
     }
@@ -77,20 +75,14 @@ public class GestionCompras {
     // ------------------------------------------------------------------ RF-11
 
     /** Productos en o bajo el minimo, agrupados por proveedor, con la cantidad sugerida para llegar al maximo. */
+    @Override
     public List<Map<String, Object>> generarSugerencias() {
         Map<String, Map<String, Object>> porProveedor = new LinkedHashMap<>();
         for (Producto p : productoDAO.bajoMinimo()) {
             if (p.esHijo()) {
                 continue;  // los productos hijo se reponen abriendo empaques del padre
             }
-            BigDecimal objetivo = p.stockMaximo().signum() > 0 ? p.stockMaximo() : p.stockMinimo().multiply(BigDecimal.valueOf(2));
-            BigDecimal sugerida = objetivo.subtract(p.stockActual());
-            if (!p.esFraccionado()) {
-                sugerida = sugerida.setScale(0, RoundingMode.CEILING);
-            }
-            if (sugerida.signum() <= 0) {
-                sugerida = BigDecimal.ONE;
-            }
+            BigDecimal sugerida = OrdenCompra.generarSugerencia(p);   // metodo del diagrama de clases
             String clave = p.proveedorId() == null ? "0" : p.proveedorId().toString();
             Map<String, Object> grupo = porProveedor.computeIfAbsent(clave, k -> {
                 Map<String, Object> g = new LinkedHashMap<>();
@@ -104,7 +96,7 @@ public class GestionCompras {
             item.put("codigo", p.codigo());
             item.put("nombre", p.nombre());
             item.put("unidadMedida", p.unidadMedida());
-            item.put("stockActual", p.stockActual());
+            item.put("stockActual", p.stock());
             item.put("stockMinimo", p.stockMinimo());
             item.put("stockMaximo", p.stockMaximo());
             item.put("cantidadSugerida", sugerida);
@@ -116,6 +108,7 @@ public class GestionCompras {
         return new ArrayList<>(porProveedor.values());
     }
 
+    @Override
     @Transactional
     public OrdenCompra crearOrden(Long proveedorId, List<ItemOrden> items, String observaciones, long usuarioId) {
         if (proveedorId == null || proveedorDAO.buscar(proveedorId).isEmpty()) {
@@ -142,6 +135,7 @@ public class GestionCompras {
         return obtenerOrden(id);
     }
 
+    @Override
     @Transactional
     public OrdenCompra cambiarEstadoOrden(long id, EstadoOrden nuevo, long usuarioId) {
         OrdenCompra o = obtenerOrden(id);
@@ -157,10 +151,12 @@ public class GestionCompras {
         return obtenerOrden(id);
     }
 
+    @Override
     public OrdenCompra obtenerOrden(long id) {
         return ordenDAO.buscar(id).orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "La orden no existe."));
     }
 
+    @Override
     public List<OrdenCompra> ordenes() {
         return ordenDAO.listar();
     }
@@ -171,6 +167,7 @@ public class GestionCompras {
      * Registra la entrada de mercancia como una sola operacion atomica: crea un lote por producto,
      * suma el stock con lo realmente recibido y emite Nota de Rechazo Parcial si difiere de lo facturado.
      */
+    @Override
     @Transactional
     public RecepcionMercancia recibir(Long proveedorId, Long ordenId, String numeroDocumento, List<ItemRecepcion> items, long usuarioId) {
         if (proveedorId == null || proveedorDAO.buscar(proveedorId).isEmpty()) {
@@ -197,7 +194,8 @@ public class GestionCompras {
         }
         long recepcionId = recepcionDAO.insertar(ordenId, proveedorId, doc, usuarioId);
         BigDecimal total = BigDecimal.ZERO;
-        boolean novedad = false;
+        BigDecimal pesoFacturado = BigDecimal.ZERO;
+        BigDecimal pesoRecibido = BigDecimal.ZERO;
         for (ItemRecepcion it : items) {
             Producto p = productoDAO.buscarPorId(it.productoId() == null ? -1 : it.productoId())
                     .orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "Producto no registrado: debe crearse en el catalogo antes de recibirlo."));
@@ -216,9 +214,10 @@ public class GestionCompras {
                 throw new NegocioException("DATOS_INVALIDOS", "La fecha de vencimiento es obligatoria para " + p.nombre() + ".");
             }
             total = total.add(recibida.multiply(it.costoUnitario()));
+            pesoFacturado = pesoFacturado.add(facturada);
+            pesoRecibido = pesoRecibido.add(recibida);
             BigDecimal diferencia = facturada.subtract(recibida);
             if (diferencia.signum() != 0) {
-                novedad = true;
                 String motivo = it.motivoDiferencia() == null || it.motivoDiferencia().isBlank()
                         ? (diferencia.signum() > 0 ? "Faltante: se recibio menos de lo facturado" : "Sobrante: se recibio mas de lo facturado")
                         : it.motivoDiferencia().trim();
@@ -226,7 +225,8 @@ public class GestionCompras {
                         diferencia.multiply(it.costoUnitario()).setScale(2, RoundingMode.HALF_UP), motivo);
             }
         }
-        recepcionDAO.cerrar(recepcionId, total.setScale(2, RoundingMode.HALF_UP), novedad);
+        recepcionDAO.cerrar(recepcionId, pesoFacturado, pesoRecibido, total.setScale(2, RoundingMode.HALF_UP));
+        boolean novedad = obtenerRecepcion(recepcionId).hayDiscrepancia();   // RF-12
         if (ordenId != null) {
             ordenDAO.cambiarEstado(ordenId, novedad ? EstadoOrden.RECIBIDA_PARCIAL : EstadoOrden.RECIBIDA);
         }
@@ -235,10 +235,12 @@ public class GestionCompras {
         return obtenerRecepcion(recepcionId);
     }
 
+    @Override
     public RecepcionMercancia obtenerRecepcion(long id) {
         return recepcionDAO.buscar(id).orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "La recepcion no existe."));
     }
 
+    @Override
     public List<RecepcionMercancia> recepciones() {
         return recepcionDAO.listar();
     }

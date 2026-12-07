@@ -11,7 +11,7 @@ import co.manantial.inventario.modelo.catalogo.NivelAlerta;
 import co.manantial.inventario.modelo.catalogo.TipoAlerta;
 
 @Repository
-public class AlertaDAO {
+public class AlertaDAO implements Repositorio {
 
     private static final RowMapper<Alerta> MAPA = (rs, i) -> new Alerta(rs.getLong("id"), rs.getLong("producto_id"),
             rs.getString("producto_nombre"), ConexionBD.largo(rs, "lote_id"), TipoAlerta.valueOf(rs.getString("tipo")),

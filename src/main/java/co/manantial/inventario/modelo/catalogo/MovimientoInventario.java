@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 /** Transaccion que altera la cantidad de un producto (RF-13). */
 public class MovimientoInventario {
 
-    private Long id;
+    private Long idMovimiento;
     private Long productoId;
     private String productoNombre;
     private Long loteId;
@@ -34,8 +34,9 @@ public class MovimientoInventario {
         this.usuarioId = usuarioId;
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @com.fasterxml.jackson.annotation.JsonProperty("id")
+    public Long getIdMovimiento() { return idMovimiento; }
+    public void setIdMovimiento(Long idMovimiento) { this.idMovimiento = idMovimiento; }
     public Long getProductoId() { return productoId; }
     public void setProductoId(Long productoId) { this.productoId = productoId; }
     public String getProductoNombre() { return productoNombre; }

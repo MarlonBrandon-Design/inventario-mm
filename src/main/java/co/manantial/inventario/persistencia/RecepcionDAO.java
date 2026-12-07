@@ -12,16 +12,17 @@ import co.manantial.inventario.modelo.compras.NotaRechazoParcial;
 import co.manantial.inventario.modelo.compras.RecepcionMercancia;
 
 @Repository
-public class RecepcionDAO {
+public class RecepcionDAO implements Repositorio {
 
     private static final String SELECT = """
-            SELECT r.*, pr.nombre AS proveedor_nombre, u.nombre_usuario FROM recepcion_mercancia r
+            SELECT r.*, pr.empresa_marca AS proveedor_nombre, u.nombre_usuario FROM recepcion_mercancia r
             JOIN proveedor pr ON pr.id = r.proveedor_id JOIN usuario u ON u.id = r.usuario_id""";
 
     private static final RowMapper<RecepcionMercancia> MAPA = (rs, i) -> new RecepcionMercancia(rs.getLong("id"),
             ConexionBD.largo(rs, "orden_compra_id"), rs.getLong("proveedor_id"), rs.getString("proveedor_nombre"),
             rs.getString("numero_documento"), rs.getLong("usuario_id"), rs.getString("nombre_usuario"),
-            ConexionBD.fechaHora(rs, "fecha"), rs.getBigDecimal("total"), rs.getBoolean("con_novedad"), null);
+            ConexionBD.fechaHora(rs, "fecha"), rs.getBigDecimal("peso_facturado"), rs.getBigDecimal("peso_recibido"),
+            rs.getBigDecimal("total"), null);
 
     private final JdbcTemplate jdbc;
 
@@ -40,8 +41,9 @@ public class RecepcionDAO {
                 ordenId, proveedorId, numeroDocumento, usuarioId);
     }
 
-    public void cerrar(long id, BigDecimal total, boolean conNovedad) {
-        jdbc.update("UPDATE recepcion_mercancia SET total = ?, con_novedad = ? WHERE id = ?", total, conNovedad, id);
+    public void cerrar(long id, BigDecimal pesoFacturado, BigDecimal pesoRecibido, BigDecimal total) {
+        jdbc.update("UPDATE recepcion_mercancia SET peso_facturado = ?, peso_recibido = ?, total = ? WHERE id = ?",
+                pesoFacturado, pesoRecibido, total, id);
     }
 
     public void insertarNota(long recepcionId, long productoId, BigDecimal facturada, BigDecimal recibida, BigDecimal diferencia,

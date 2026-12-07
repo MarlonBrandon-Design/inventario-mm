@@ -1,5 +1,8 @@
 package co.manantial.inventario.controlador;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 import java.util.List;
 import java.util.Map;
 
@@ -15,23 +18,28 @@ import org.springframework.web.bind.annotation.RestController;
 import co.manantial.inventario.config.RequiereRol;
 import co.manantial.inventario.config.Sesion;
 import co.manantial.inventario.modelo.catalogo.Categoria;
-import co.manantial.inventario.modelo.catalogo.GestionCatalogo;
+import co.manantial.inventario.modelo.catalogo.ICatalogo;
 import co.manantial.inventario.modelo.catalogo.Lote;
 import co.manantial.inventario.modelo.catalogo.Producto;
 import co.manantial.inventario.modelo.catalogo.ProductoConEstado;
 import co.manantial.inventario.modelo.usuarios.Rol;
 
-/** IGestionCatalogo: consulta (ambos roles) y administracion del catalogo (solo ADMINISTRADOR). */
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+/** Componente "Controlador inventario" (ofrece IGestionCatalogo, usa ICatalogo): consulta (ambos roles) y administracion del catalogo (solo ADMINISTRADOR). */
 @RestController
 @RequestMapping("/api/catalogo")
 public class ControlCatalogo {
 
-    private final GestionCatalogo catalogo;
+    private final ICatalogo catalogo;
     private final Sesion sesion;
+    private final ObjectMapper json;
 
-    public ControlCatalogo(GestionCatalogo catalogo, Sesion sesion) {
+    public ControlCatalogo(ICatalogo catalogo, Sesion sesion, ObjectMapper json) {
         this.catalogo = catalogo;
         this.sesion = sesion;
+        this.json = json;
     }
 
     /** Consulta agil por codigo o nombre con semaforo de estado (IU-03, RP-01). */
@@ -50,7 +58,7 @@ public class ControlCatalogo {
     /** RF-02: el Tendero no ve el precio de compra (informacion financiera). */
     private Producto sinCosto(Producto p) {
         return new Producto(p.id(), p.codigo(), p.nombre(), p.categoriaId(), p.categoriaNombre(), p.proveedorId(), p.proveedorNombre(),
-                p.unidadMedida(), p.esFraccionado(), p.esPerecedero(), null, p.precioVenta(), p.stockActual(), p.stockMinimo(),
+                p.unidadMedida(), p.esFraccionado(), p.esPerecedero(), null, p.precioVenta(), p.stock(), p.stockMinimo(),
                 p.stockMaximo(), p.productoPadreId(), p.productoPadreNombre(), p.factorConversion(), p.activo());
     }
 
@@ -67,8 +75,14 @@ public class ControlCatalogo {
 
     @PostMapping("/productos")
     @RequiereRol(Rol.ADMINISTRADOR)
-    public Producto crear(@RequestBody Producto p) {
-        return catalogo.crear(p, sesion.idUsuario());
+    public Producto crear(@RequestBody JsonNode cuerpo) throws Exception {
+        // CUS-11: el formulario envia el producto y, opcionalmente, stockInicial y fechaVencimiento.
+        Producto p = json.treeToValue(cuerpo, Producto.class);
+        BigDecimal stockInicial = cuerpo.hasNonNull("stockInicial") && !cuerpo.get("stockInicial").asText().isBlank()
+                ? new BigDecimal(cuerpo.get("stockInicial").asText()) : null;
+        LocalDate vence = cuerpo.hasNonNull("fechaVencimiento") && !cuerpo.get("fechaVencimiento").asText().isBlank()
+                ? LocalDate.parse(cuerpo.get("fechaVencimiento").asText()) : null;
+        return catalogo.crearProducto(p, stockInicial, vence, sesion.idUsuario());
     }
 
     @PutMapping("/productos/{id}")

@@ -14,7 +14,7 @@ export async function render(cont, ctx) {
     <div class="tarjeta">
       <div class="fila">
         <label>${t('proveedor')}<select id="prov"><option value="">Seleccione…</option>
-          ${proveedores.filter(p => p.activo).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></label>
+          ${proveedores.filter(p => p.activo).map(p => `<option value="${p.id}">${esc(p.empresaMarca)}</option>`).join('')}</select></label>
         <label>Orden de compra (opcional)<select id="orden"><option value="">Sin orden</option></select></label>
         <label>${t('documento')}<input id="doc" maxlength="40" placeholder="FAC-0001"></label>
       </div>
@@ -33,6 +33,7 @@ export async function render(cont, ctx) {
     $('#historial').innerHTML = tabla([
       { t: '#', v: r => r.id }, { t: t('fecha'), v: r => fecha(r.fecha) }, { t: t('proveedor'), v: r => r.proveedorNombre },
       { t: t('documento'), v: r => r.numeroDocumento }, { t: t('usuario'), v: r => r.usuarioNombre },
+      { t: 'Peso facturado', num: true, v: r => cant(r.pesoFacturado) }, { t: 'Peso recibido', num: true, v: r => cant(r.pesoRecibido) },
       { t: t('total'), num: true, v: r => pesos(r.total) },
       { t: 'Novedad', html: r => r.conNovedad ? `<button class="btn enlace" data-nota="${r.id}">Ver nota de rechazo</button>` : '<span class="chip VERDE">Conforme</span>' }
     ], lista.slice(0, 20));

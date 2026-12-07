@@ -17,27 +17,27 @@ import co.manantial.inventario.modelo.catalogo.Producto;
 import co.manantial.inventario.modelo.catalogo.TipoMovimiento;
 import co.manantial.inventario.persistencia.BitacoraDAO;
 import co.manantial.inventario.persistencia.ProductoDAO;
+import co.manantial.inventario.persistencia.ReporteDAO;
 import co.manantial.inventario.persistencia.VentaDAO;
 
 /**
- * Interfaz IGestionVentas: punto de venta en mostrador (RF-05, RF-07, RF-08), pagos (RF-09)
+ * Implementa la interfaz ICobrar del componente "Ventas y Recaudo": punto de venta en mostrador (RF-05, RF-07, RF-08), pagos (RF-09)
  * y cancelacion sin afectar el stock (RF-10).
  * Flujo: crear venta PENDIENTE (no toca stock) -> registrar pago (descuenta stock, COMPLETADA) o cancelar (CANCELADA).
  */
 @Service
-public class GestionVentas {
-
-    /** Linea solicitada por el punto de venta. */
-    public record ItemVenta(Long productoId, BigDecimal cantidad) { }
+public class GestionVentas implements ICobrar {
 
     private final VentaDAO ventaDAO;
     private final ProductoDAO productoDAO;
     private final GestionInventario inventario;
     private final EvaluadorAlertas evaluador;
     private final BitacoraDAO bitacora;
+    private final ReporteDAO reporteDAO;
 
     public GestionVentas(VentaDAO ventaDAO, ProductoDAO productoDAO, GestionInventario inventario, EvaluadorAlertas evaluador,
-                         BitacoraDAO bitacora) {
+                         BitacoraDAO bitacora, ReporteDAO reporteDAO) {
+        this.reporteDAO = reporteDAO;
         this.ventaDAO = ventaDAO;
         this.productoDAO = productoDAO;
         this.inventario = inventario;
@@ -49,6 +49,7 @@ public class GestionVentas {
      * Paso 5 del CU Registro de Venta: verifica caducidad y stock de una linea y calcula su subtotal.
      * Lanza LOTE_CADUCADO, STOCK_INSUFICIENTE o REQUIERE_APERTURA (con los datos del empaque Padre).
      */
+    @Override
     public Map<String, Object> validarLinea(long productoId, BigDecimal cantidad) {
         Producto p = productoDAO.buscarPorId(productoId)
                 .orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "El producto no existe."));
@@ -99,6 +100,7 @@ public class GestionVentas {
     }
 
     /** CUS-04 Confirmar venta: registra la orden en estado PENDIENTE sin tocar el stock. */
+    @Override
     @Transactional
     public Venta crearVenta(List<ItemVenta> items, long usuarioId) {
         if (items == null || items.isEmpty()) {
@@ -128,6 +130,7 @@ public class GestionVentas {
     }
 
     /** Venta.confirmar() del diagrama de clases. RF-09: registra el pago, descuenta el stock de forma atomica (RF-13) y deja la venta COMPLETADA. */
+    @Override
     @Transactional
     public Venta confirmar(long ventaId, MedioPago medio, BigDecimal valorRecibido, String referencia, long usuarioId) {
         Venta v = ventaDAO.buscarParaActualizar(ventaId)
@@ -174,6 +177,7 @@ public class GestionVentas {
     }
 
     /** RF-10: cancela una venta pendiente sin alterar el stock. */
+    @Override
     @Transactional
     public Venta cancelar(long ventaId, long usuarioId) {
         Venta v = ventaDAO.buscarParaActualizar(ventaId)
@@ -187,12 +191,29 @@ public class GestionVentas {
         return obtener(ventaId);
     }
 
+    @Override
     public Venta obtener(long id) {
         return ventaDAO.buscar(id).orElseThrow(() -> new NegocioException("NO_ENCONTRADO", "La venta no existe."));
     }
 
+    @Override
     public List<Venta> listar(LocalDate desde, LocalDate hasta, Long usuarioId) {
         return ventaDAO.listar(desde, hasta, usuarioId);
+    }
+
+    @Override
+    public Map<String, Object> metricasDelDia(LocalDate hoy) {
+        return reporteDAO.metricasDelDia(hoy);
+    }
+
+    @Override
+    public List<Map<String, Object>> ventasUltimosDias(LocalDate desde) {
+        return reporteDAO.ventasUltimosDias(desde);
+    }
+
+    @Override
+    public List<Map<String, Object>> ventasPorProducto(LocalDate desde, LocalDate hasta) {
+        return reporteDAO.ventasPorProducto(desde, hasta);
     }
 
     private static String fmt(BigDecimal v) {

@@ -123,7 +123,7 @@ class ServiciosNegocioTest {
         VentaDAO dao = mock(VentaDAO.class);
         when(dao.buscarParaActualizar(1L)).thenReturn(Optional.of(v));
         return new GestionVentas(dao, mock(ProductoDAO.class), mock(GestionInventario.class), mock(EvaluadorAlertas.class),
-                mock(BitacoraDAO.class));
+                mock(BitacoraDAO.class), mock(co.manantial.inventario.persistencia.ReporteDAO.class));
     }
 
     private static Venta venta(EstadoVenta estado) {
@@ -159,7 +159,7 @@ class ServiciosNegocioTest {
     @Test
     void facturaDuplicadaDelMismoProveedorSeBloquea() {
         ProveedorDAO proveedores = mock(ProveedorDAO.class);
-        when(proveedores.buscar(1L)).thenReturn(Optional.of(new Proveedor(1L, "900", "La Cosecha", null, null, true)));
+        when(proveedores.buscar(1L)).thenReturn(Optional.of(new Proveedor(1L, "La Cosecha", "Carlos Perez", null, true)));
         RecepcionDAO recepciones = mock(RecepcionDAO.class);
         when(recepciones.existeDocumento(1L, "FAC-1")).thenReturn(true);
         GestionCompras compras = new GestionCompras(proveedores, mock(ProductoDAO.class), mock(OrdenCompraDAO.class), recepciones,
@@ -184,5 +184,41 @@ class ServiciosNegocioTest {
         LocalDate hoy = LocalDate.of(2026, 12, 7);
         Lote l = new Lote(1L, 1L, "Leche", "L1", hoy.plusDays(6), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null);
         assertEquals(6, l.diasParaVencer(hoy));
+    }
+
+    // ---------------------------------------------------------------- Metodos del diagrama de clases
+    @Test
+    void usuarioAutenticarComparaConElHashRF01() {
+        co.manantial.inventario.modelo.usuarios.Usuario u = new co.manantial.inventario.modelo.usuarios.Usuario(1L, "ana",
+                co.manantial.inventario.modelo.usuarios.Usuario.cifrar("Clave2026*"),
+                co.manantial.inventario.modelo.usuarios.Rol.TENDERO, true, "Ana", null);
+        assertTrue(u.autenticar("Clave2026*"));
+        assertFalse(u.autenticar("otra"));
+        assertFalse(u.sinHash().autenticar("Clave2026*"));
+    }
+
+    @Test
+    void abrirEmpaqueDevuelveElFactorYExigeSerHijoRF08() {
+        assertEquals(new BigDecimal("25"), producto(2, 1L, new BigDecimal("25"), BigDecimal.ZERO).abrirEmpaque());
+        NegocioException e = assertThrows(NegocioException.class, () -> producto(1, null, null, BigDecimal.ONE).abrirEmpaque());
+        assertEquals("REGLA_PADRE_HIJO", e.getCodigo());
+    }
+
+    @Test
+    void recepcionHayDiscrepanciaSiLosPesosNoCoincidenRF12() {
+        co.manantial.inventario.modelo.compras.RecepcionMercancia igual = new co.manantial.inventario.modelo.compras.RecepcionMercancia(
+                1L, null, 1L, "La Cosecha", "F-1", 1L, "admin", null, new BigDecimal("50.000"), new BigDecimal("50.000"), BigDecimal.TEN, List.of());
+        co.manantial.inventario.modelo.compras.RecepcionMercancia distinta = new co.manantial.inventario.modelo.compras.RecepcionMercancia(
+                2L, null, 1L, "La Cosecha", "F-2", 1L, "admin", null, new BigDecimal("50.000"), new BigDecimal("48.500"), BigDecimal.TEN, List.of());
+        assertFalse(igual.hayDiscrepancia());
+        assertTrue(distinta.hayDiscrepancia());
+    }
+
+    @Test
+    void ordenCompraGenerarSugerenciaLlegaAlMaximoRF11() {
+        Producto p = new Producto(1L, "A", "Aceite", 1L, "Cat", null, null, UnidadMedida.UNIDAD, false, false,
+                new BigDecimal("8000"), new BigDecimal("10000"), new BigDecimal("2"), new BigDecimal("5"), new BigDecimal("20"),
+                null, null, null, true);
+        assertEquals(new BigDecimal("18"), co.manantial.inventario.modelo.compras.OrdenCompra.generarSugerencia(p));
     }
 }

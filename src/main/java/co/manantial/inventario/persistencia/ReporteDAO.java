@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 /** Consultas agregadas para los informes (RF-17) y el panel del Administrador (IU-02). */
 @Repository
-public class ReporteDAO {
+public class ReporteDAO implements Repositorio {
 
     private final JdbcTemplate jdbc;
 

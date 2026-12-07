@@ -22,7 +22,7 @@ public class Sesion {
     }
 
     public long idUsuario() {
-        return usuarioActual().id();
+        return usuarioActual().idUsuario();
     }
 
     public HttpSession sesion() {

@@ -15,26 +15,26 @@ import org.springframework.web.bind.annotation.RestController;
 import co.manantial.inventario.config.NegocioException;
 import co.manantial.inventario.config.Sesion;
 import co.manantial.inventario.modelo.usuarios.Usuario;
-import co.manantial.inventario.modelo.ventas.GestionVentas;
+import co.manantial.inventario.modelo.ventas.ICobrar;
 import co.manantial.inventario.modelo.ventas.Venta;
 
-/** IProcesarVenta: carrito, confirmacion y cancelacion de ventas (RF-05, RF-07, RF-10). El cobro esta en ControlPago. */
+/** Componente "Controlador venta" (ofrece IProcesarVenta, usa ICobrar): carrito, confirmacion y cancelacion de ventas (RF-05, RF-07, RF-10). El cobro esta en ControlPago. */
 @RestController
 @RequestMapping("/api/ventas")
 public class ControlVenta {
 
-    public record SolicitudVenta(List<GestionVentas.ItemVenta> items) { }
+    public record SolicitudVenta(List<ICobrar.ItemVenta> items) { }
 
-    private final GestionVentas ventas;
+    private final ICobrar ventas;
     private final Sesion sesion;
 
-    public ControlVenta(GestionVentas ventas, Sesion sesion) {
+    public ControlVenta(ICobrar ventas, Sesion sesion) {
         this.ventas = ventas;
         this.sesion = sesion;
     }
 
     @PostMapping("/validar-linea")
-    public Map<String, Object> validar(@RequestBody GestionVentas.ItemVenta item) {
+    public Map<String, Object> validar(@RequestBody ICobrar.ItemVenta item) {
         return ventas.validarLinea(item.productoId() == null ? -1 : item.productoId(), item.cantidad());
     }
 
@@ -53,7 +53,7 @@ public class ControlVenta {
     public Venta obtener(@PathVariable long id) {
         Venta v = ventas.obtener(id);
         Usuario u = sesion.usuarioActual();
-        if (!u.esAdministrador() && !v.usuarioId().equals(u.id())) {
+        if (!u.esAdministrador() && !v.usuarioId().equals(u.idUsuario())) {
             throw new NegocioException("ACCESO_DENEGADO", "Solo puede consultar sus propias ventas.");
         }
         return v;
@@ -64,7 +64,7 @@ public class ControlVenta {
     public List<Venta> listar(@RequestParam(required = false) LocalDate desde, @RequestParam(required = false) LocalDate hasta) {
         Usuario u = sesion.usuarioActual();
         if (!u.esAdministrador()) {
-            return ventas.listar(LocalDate.now(), LocalDate.now(), u.id());
+            return ventas.listar(LocalDate.now(), LocalDate.now(), u.idUsuario());
         }
         LocalDate h = hasta == null ? LocalDate.now() : hasta;
         return ventas.listar(desde == null ? h : desde, h, null);

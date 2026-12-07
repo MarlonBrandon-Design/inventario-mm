@@ -13,10 +13,10 @@ import co.manantial.inventario.modelo.catalogo.Producto;
 import co.manantial.inventario.modelo.catalogo.UnidadMedida;
 
 @Repository
-public class ProductoDAO {
+public class ProductoDAO implements Repositorio {
 
     private static final String SELECT = """
-            SELECT p.*, c.nombre AS categoria_nombre, pr.nombre AS proveedor_nombre, pp.nombre AS padre_nombre
+            SELECT p.*, c.nombre AS categoria_nombre, pr.empresa_marca AS proveedor_nombre, pp.nombre AS padre_nombre
             FROM producto p
             JOIN categoria c ON c.id = p.categoria_id
             LEFT JOIN proveedor pr ON pr.id = p.proveedor_id
@@ -72,7 +72,7 @@ public class ProductoDAO {
     }
 
     public List<Producto> bajoMinimo() {
-        return jdbc.query(SELECT + " WHERE p.activo AND p.stock_actual <= p.stock_minimo ORDER BY pr.nombre, p.nombre", MAPA);
+        return jdbc.query(SELECT + " WHERE p.activo AND p.stock_actual <= p.stock_minimo ORDER BY pr.empresa_marca, p.nombre", MAPA);
     }
 
     public long insertar(Producto p) {

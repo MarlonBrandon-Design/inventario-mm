@@ -16,7 +16,7 @@ import co.manantial.inventario.modelo.ventas.Pago;
 import co.manantial.inventario.modelo.ventas.Venta;
 
 @Repository
-public class VentaDAO {
+public class VentaDAO implements Repositorio {
 
     private static final String SELECT = "SELECT v.*, u.nombre_usuario FROM venta v JOIN usuario u ON u.id = v.usuario_id";
 

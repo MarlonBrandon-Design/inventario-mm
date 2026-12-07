@@ -49,16 +49,16 @@ public class EvaluadorAlertas {
             alertaDAO.cerrarPendientes(p.id(), TipoAlerta.STOCK_EXCESO);
             return;
         }
-        if (p.stockActual().compareTo(p.stockMinimo()) < 0) {
-            NivelAlerta nivel = p.stockActual().signum() == 0 ? NivelAlerta.ROJO : NivelAlerta.AMARILLO;
+        if (p.stock().compareTo(p.stockMinimo()) < 0) {
+            NivelAlerta nivel = p.stock().signum() == 0 ? NivelAlerta.ROJO : NivelAlerta.AMARILLO;
             alertaDAO.crearSiNoExiste(p.id(), null, TipoAlerta.STOCK_BAJO, nivel,
-                    p.nombre() + ": stock " + fmt(p.stockActual()) + " por debajo del minimo " + fmt(p.stockMinimo()) + ".");
+                    p.nombre() + ": stock " + fmt(p.stock()) + " por debajo del minimo " + fmt(p.stockMinimo()) + ".");
         } else {
             alertaDAO.cerrarPendientes(p.id(), TipoAlerta.STOCK_BAJO);
         }
-        if (p.esPerecedero() && p.stockMaximo().signum() > 0 && p.stockActual().compareTo(p.stockMaximo()) >= 0) {
+        if (p.esPerecedero() && p.stockMaximo().signum() > 0 && p.stock().compareTo(p.stockMaximo()) >= 0) {
             alertaDAO.crearSiNoExiste(p.id(), null, TipoAlerta.STOCK_EXCESO, NivelAlerta.AMARILLO,
-                    p.nombre() + " (perecedero): stock " + fmt(p.stockActual()) + " iguala o supera el maximo " + fmt(p.stockMaximo()) + ".");
+                    p.nombre() + " (perecedero): stock " + fmt(p.stock()) + " iguala o supera el maximo " + fmt(p.stockMaximo()) + ".");
         } else {
             alertaDAO.cerrarPendientes(p.id(), TipoAlerta.STOCK_EXCESO);
         }
@@ -74,15 +74,15 @@ public class EvaluadorAlertas {
         int dias = parametroDAO.decimal(ParametroDAO.DIAS_VENCIMIENTO, "10").intValue();
         for (Lote l : loteDAO.vencenHasta(hoy.plusDays(dias - 1L))) {
             if (l.caducado(hoy)) {
-                alertaDAO.cerrarTipoDeLote(l.id(), TipoAlerta.PROXIMO_VENCER);
-                alertaDAO.crearSiNoExiste(l.productoId(), l.id(), TipoAlerta.LOTE_VENCIDO, NivelAlerta.ROJO,
+                alertaDAO.cerrarTipoDeLote(l.idLote(), TipoAlerta.PROXIMO_VENCER);
+                alertaDAO.crearSiNoExiste(l.productoId(), l.idLote(), TipoAlerta.LOTE_VENCIDO, NivelAlerta.ROJO,
                         l.productoNombre() + ": lote " + l.codigoLote() + " vencio el " + l.fechaVencimiento() + " con "
-                                + fmt(l.cantidadDisponible()) + " en existencia. Venta bloqueada; registre la merma.");
+                                + fmt(l.cantidad()) + " en existencia. Venta bloqueada; registre la merma.");
             } else {
                 long faltan = l.diasParaVencer(hoy);
-                alertaDAO.crearSiNoExiste(l.productoId(), l.id(), TipoAlerta.PROXIMO_VENCER, NivelAlerta.AMARILLO,
+                alertaDAO.crearSiNoExiste(l.productoId(), l.idLote(), TipoAlerta.PROXIMO_VENCER, NivelAlerta.AMARILLO,
                         l.productoNombre() + ": lote " + l.codigoLote() + " vence en " + faltan + " dia(s) (" + l.fechaVencimiento()
-                                + "), quedan " + fmt(l.cantidadDisponible()) + ".");
+                                + "), quedan " + fmt(l.cantidad()) + ".");
             }
         }
     }
@@ -95,7 +95,7 @@ public class EvaluadorAlertas {
     public void evaluarPerdidaMerma(Producto p) {
         LocalDate hoy = LocalDate.now();
         BigDecimal margenUnitario = p.precioVenta().subtract(p.precioCompra());
-        BigDecimal base = p.stockActual()
+        BigDecimal base = p.stock()
                 .add(movimientoDAO.cantidadMes(p.id(), TipoMovimiento.SALIDA_VENTA, hoy))
                 .add(movimientoDAO.cantidadMes(p.id(), TipoMovimiento.MERMA, hoy));
         BigDecimal margenProyectado = margenUnitario.multiply(base);

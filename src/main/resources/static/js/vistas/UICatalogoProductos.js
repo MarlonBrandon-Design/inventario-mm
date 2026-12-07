@@ -63,7 +63,7 @@ function formulario(p, categorias, proveedores, lista, recargar) {
         <label>${t('codigo')} (código de barras / SKU)<input name="codigo" required maxlength="40" value="${esc(p?.codigo ?? '')}"></label>
         <label>${t('nombre')}<input name="nombre" required maxlength="120" value="${esc(p?.nombre ?? '')}"></label>
         <label>${t('categoria')}<select name="categoriaId" required>${categorias.filter(c => c.activa).map(c => `<option value="${c.id}" ${sel(c.id, p?.categoriaId)}>${esc(c.nombre)}</option>`).join('')}</select></label>
-        <label>${t('proveedor')}<select name="proveedorId"><option value="">—</option>${proveedores.map(x => `<option value="${x.id}" ${sel(x.id, p?.proveedorId)}>${esc(x.nombre)}</option>`).join('')}</select></label>
+        <label>${t('proveedor')}<select name="proveedorId"><option value="">—</option>${proveedores.map(x => `<option value="${x.id}" ${sel(x.id, p?.proveedorId)}>${esc(x.empresaMarca)}</option>`).join('')}</select></label>
         <label>${t('unidad')}<select name="unidadMedida">${['UNIDAD', 'KG', 'L'].map(u => `<option ${sel(u, p?.unidadMedida ?? 'UNIDAD')}>${u}</option>`).join('')}</select></label>
         <div><label class="check"><input type="checkbox" name="esFraccionado" ${p?.esFraccionado ? 'checked' : ''}> Se vende a granel (por peso, 3 decimales)</label>
           <label class="check"><input type="checkbox" name="esPerecedero" ${p?.esPerecedero ? 'checked' : ''}> Perecedero</label></div>
@@ -71,6 +71,8 @@ function formulario(p, categorias, proveedores, lista, recargar) {
         <label>${t('precioVenta')}<input type="number" name="precioVenta" min="1" step="1" required value="${p?.precioVenta ?? ''}"></label>
         <label>${t('stockMin')}<input type="number" name="stockMinimo" min="0" step="0.001" required value="${p?.stockMinimo ?? 0}"></label>
         <label>${t('stockMax')}<input type="number" name="stockMaximo" min="0" step="0.001" required value="${p?.stockMaximo ?? 0}"></label>
+        ${p ? '' : `<label>${t('stockInicial')} (opcional)<input type="number" name="stockInicial" min="0" step="0.001" value=""></label>
+        <label>${t('vencimientoStockInicial')}<input type="date" name="fechaVencimiento" value=""></label>`}
       </div>
       <fieldset style="border:1px solid var(--borde);border-radius:8px"><legend>Fraccionamiento Padre-Hijo (opcional)</legend>
         <div class="rejilla f2">
