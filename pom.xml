@@ -55,6 +55,20 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Los scripts de database/ viajan dentro del JAR para inicializar la base en la nube -->
+            <resource>
+                <directory>database</directory>
+                <targetPath>bd</targetPath>
+                <includes>
+                    <include>01_esquema.sql</include>
+                    <include>02_datos_iniciales.sql</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

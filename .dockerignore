@@ -1,0 +1,5 @@
+target/
+certificados/
+respaldos/
+.git/
+*.zip

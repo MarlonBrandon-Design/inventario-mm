@@ -142,3 +142,27 @@ mvn test     # 20 pruebas unitarias (JUnit 5 + Mockito) de las reglas del negoci
 Rendimiento medido: búsqueda de productos en 15–19 ms (RP-01, límite 2 s); 4 peticiones simultáneas × 25 con mediana de 24 ms y p95 de 34 ms (RP-02).
 
 La matriz de trazabilidad completa y el documento de arquitectura están en la carpeta `documentacion/` del proyecto.
+
+---
+
+## 7. Publicar en la nube (Railway)
+
+El proyecto trae un `Dockerfile`. En la nube el proveedor pone el HTTPS (IC-01) delante de la aplicación, que escucha HTTP en `$PORT`.
+Con `MM_INICIALIZAR_BD=true` (ya viene así en la imagen) la aplicación crea las tablas, los triggers de la bitácora y los datos
+iniciales la primera vez que encuentra la base vacía (clase `persistencia/InicializadorBD`). Si las tablas ya existen no toca nada.
+
+1. Crear una cuenta en https://railway.com (se puede entrar con GitHub). La prueba gratuita da 5 USD por 30 días, sin tarjeta.
+2. **New Project → Deploy from GitHub repo** y elegir este repositorio. Railway detecta el `Dockerfile`.
+3. En el mismo proyecto: **+ New → Database → MySQL**.
+4. En el servicio de la aplicación, pestaña **Variables**, agregar:
+
+   | Variable | Valor |
+   |---|---|
+   | `MM_DB_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useSSL=false&allowPublicKeyRetrieval=true` |
+   | `MM_DB_USUARIO` | `${{MySQL.MYSQLUSER}}` |
+   | `MM_DB_CLAVE` | `${{MySQL.MYSQLPASSWORD}}` |
+
+5. **Settings → Networking → Generate Domain**. Esa es la URL pública (https://…up.railway.app).
+6. Entrar con admin / Admin2026* y **cambiar las contraseñas de admin y tendero** en Gestión de usuarios, porque la URL es pública.
+
+Nota: los respaldos (AS-04) se guardan dentro del contenedor y se pierden al volver a desplegar; para producción se montaría un volumen.
