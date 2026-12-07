@@ -1,0 +1,7 @@
+target/
+certificados/
+*.p12
+.idea/
+.vscode/
+*.iml
+*.log

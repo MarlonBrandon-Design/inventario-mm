@@ -1,0 +1,68 @@
+// Interfaz en espanol e ingles (restriccion de idioma del SRS, seccion 2.4)
+const TEXTOS = {
+  es: {
+    usuario: 'Usuario', contrasena: 'Contraseña', ingresar: 'Ingresar', salir: 'Salir', cambiarClave: 'Cambiar contraseña',
+    idiomaOtro: 'English', menuOperacion: 'Operación', menuGestion: 'Gestión', menuAdmin: 'Administración',
+    panel: 'Panel', pos: 'Punto de venta', consulta: 'Consultar precios y stock', merma: 'Registrar merma', recepcion: 'Registrar entrada',
+    misVentas: 'Mis ventas de hoy', catalogo: 'Catálogo', inventario: 'Inventario', compras: 'Compras', alertas: 'Alertas',
+    reportes: 'Reportes', usuarios: 'Usuarios', bitacora: 'Bitácora', parametros: 'Parámetros', ventas: 'Ventas',
+    buscar: 'Buscar', buscarProducto: 'Código de barras / SKU o nombre del producto', codigo: 'Código', nombre: 'Nombre',
+    categoria: 'Categoría', proveedor: 'Proveedor', unidad: 'Unidad', precio: 'Precio', precioCompra: 'Precio de compra',
+    precioVenta: 'Precio de venta', stock: 'Stock', stockMin: 'Stock mínimo', stockMax: 'Stock máximo', estado: 'Estado',
+    vence: 'Próx. vencimiento', acciones: 'Acciones', guardar: 'Guardar', cancelar: 'Cancelar', cerrar: 'Cerrar', editar: 'Editar',
+    nuevo: 'Nuevo', cantidad: 'Cantidad', peso: 'Peso leído en la báscula', subtotal: 'Subtotal', total: 'Total', agregar: 'Agregar',
+    quitar: 'Quitar', cobrar: 'Cobrar', cancelarVenta: 'Cancelar venta', carritoVacio: 'Agregue productos digitando el código o buscando por nombre.',
+    efectivo: 'Efectivo', transferencia: 'Transferencia', recibido: 'Dinero recibido', cambio: 'Cambio', referencia: 'Referencia de la transferencia',
+    confirmarPago: 'Confirmar pago', imprimir: 'Imprimir comprobante', nuevaVenta: 'Nueva venta', ventaCompletada: 'Venta completada',
+    causa: 'Causa', justificacion: 'Justificación', registrar: 'Registrar', fecha: 'Fecha', desde: 'Desde', hasta: 'Hasta',
+    consultar: 'Consultar', exportar: 'Exportar CSV', atendida: 'Marcar atendida', sinDatos: 'Sin datos', cargando: 'Cargando…',
+    rol: 'Rol', activo: 'Activo', inactivo: 'Inactivo', activar: 'Activar', inactivar: 'Inactivar', lotes: 'Lotes', ajuste: 'Ajuste manual',
+    abrirEmpaque: 'Abrir empaque', documento: 'N.º factura o remisión', facturada: 'Facturada', recibida: 'Recibida', costo: 'Costo unitario',
+    vencimiento: 'Fecha de vencimiento', lote: 'Lote', motivo: 'Motivo', sugerencias: 'Sugerencias de compra', ordenes: 'Órdenes de compra',
+    proveedores: 'Proveedores', recepciones: 'Recepciones', crearOrden: 'Crear orden', enviar: 'Marcar enviada', categorias: 'Categorías',
+    productos: 'Productos', sesionExpirada: 'Su sesión expiró. Ingrese de nuevo.', guardado: 'Guardado correctamente.'
+  },
+  en: {
+    usuario: 'Username', contrasena: 'Password', ingresar: 'Sign in', salir: 'Sign out', cambiarClave: 'Change password',
+    idiomaOtro: 'Español', menuOperacion: 'Operations', menuGestion: 'Management', menuAdmin: 'Administration',
+    panel: 'Dashboard', pos: 'Point of sale', consulta: 'Price & stock lookup', merma: 'Record shrinkage', recepcion: 'Receive goods',
+    misVentas: 'My sales today', catalogo: 'Catalog', inventario: 'Inventory', compras: 'Purchasing', alertas: 'Alerts',
+    reportes: 'Reports', usuarios: 'Users', bitacora: 'Audit log', parametros: 'Settings', ventas: 'Sales',
+    buscar: 'Search', buscarProducto: 'Barcode / SKU or product name', codigo: 'Code', nombre: 'Name',
+    categoria: 'Category', proveedor: 'Supplier', unidad: 'Unit', precio: 'Price', precioCompra: 'Cost price',
+    precioVenta: 'Sale price', stock: 'Stock', stockMin: 'Min stock', stockMax: 'Max stock', estado: 'Status',
+    vence: 'Next expiry', acciones: 'Actions', guardar: 'Save', cancelar: 'Cancel', cerrar: 'Close', editar: 'Edit',
+    nuevo: 'New', cantidad: 'Quantity', peso: 'Weight read on the scale', subtotal: 'Subtotal', total: 'Total', agregar: 'Add',
+    quitar: 'Remove', cobrar: 'Charge', cancelarVenta: 'Cancel sale', carritoVacio: 'Add products by typing the code or searching by name.',
+    efectivo: 'Cash', transferencia: 'Bank transfer', recibido: 'Cash received', cambio: 'Change', referencia: 'Transfer reference',
+    confirmarPago: 'Confirm payment', imprimir: 'Print receipt', nuevaVenta: 'New sale', ventaCompletada: 'Sale completed',
+    causa: 'Cause', justificacion: 'Justification', registrar: 'Record', fecha: 'Date', desde: 'From', hasta: 'To',
+    consultar: 'Run', exportar: 'Export CSV', atendida: 'Mark handled', sinDatos: 'No data', cargando: 'Loading…',
+    rol: 'Role', activo: 'Active', inactivo: 'Inactive', activar: 'Activate', inactivar: 'Deactivate', lotes: 'Batches', ajuste: 'Manual adjustment',
+    abrirEmpaque: 'Open pack', documento: 'Invoice / delivery note #', facturada: 'Invoiced', recibida: 'Received', costo: 'Unit cost',
+    vencimiento: 'Expiry date', lote: 'Batch', motivo: 'Reason', sugerencias: 'Purchase suggestions', ordenes: 'Purchase orders',
+    proveedores: 'Suppliers', recepciones: 'Receipts', crearOrden: 'Create order', enviar: 'Mark sent', categorias: 'Categories',
+    productos: 'Products', sesionExpirada: 'Your session expired. Please sign in again.', guardado: 'Saved.'
+  }
+};
+
+let idioma = localStorage.getItem('mm-idioma') || 'es';
+
+export function t(clave) {
+  return (TEXTOS[idioma] && TEXTOS[idioma][clave]) || TEXTOS.es[clave] || clave;
+}
+
+export function idiomaActual() { return idioma; }
+
+export function alternarIdioma() {
+  idioma = idioma === 'es' ? 'en' : 'es';
+  localStorage.setItem('mm-idioma', idioma);
+  aplicarTextos();
+}
+
+/** Traduce los elementos estaticos marcados con data-t. */
+export function aplicarTextos(raiz = document) {
+  document.documentElement.lang = idioma;
+  raiz.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  raiz.querySelectorAll('[data-accion="idioma"]').forEach(el => { el.textContent = t('idiomaOtro'); });
+}

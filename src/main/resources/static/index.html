@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario M&amp;M · Tienda El Manantial</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f6f5c'/><text x='16' y='22' font-size='15' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'>M</text></svg>">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- UILogin -->
+  <section id="pantalla-login" class="login" hidden>
+    <form id="form-login" class="login-caja" autocomplete="on">
+      <div class="marca"><span class="logo">M&amp;M</span><div><strong>Inventario M&amp;M</strong><small>Tienda El Manantial</small></div></div>
+      <label><span data-t="usuario">Usuario</span><input name="usuario" autocomplete="username" required autofocus></label>
+      <label><span data-t="contrasena">Contraseña</span><input name="clave" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn primario" type="submit" data-t="ingresar">Ingresar</button>
+      <button class="btn enlace idioma" type="button" data-accion="idioma">English</button>
+    </form>
+  </section>
+
+  <!-- Aplicacion -->
+  <div id="pantalla-app" class="app" hidden>
+    <header class="barra">
+      <button class="btn icono menu-movil" data-accion="menu" aria-label="Menú">☰</button>
+      <div class="marca"><span class="logo">M&amp;M</span><strong>Inventario M&amp;M</strong></div>
+      <div class="barra-der">
+        <a href="#/alertas" class="campana" id="campana" hidden title="Alertas">🔔<span id="campana-n"></span></a>
+        <button class="btn enlace idioma" data-accion="idioma">English</button>
+        <span class="usuario-actual" id="usuario-actual"></span>
+        <button class="btn secundario peq" data-accion="clave" data-t="cambiarClave">Cambiar contraseña</button>
+        <button class="btn secundario peq" data-accion="salir" data-t="salir">Salir</button>
+      </div>
+    </header>
+    <nav id="menu" class="menu"></nav>
+    <main id="contenido" class="contenido" tabindex="-1"></main>
+  </div>
+
+  <div id="modal-fondo" class="modal-fondo" hidden><div id="modal" class="modal" role="dialog" aria-modal="true"></div></div>
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+  <div id="impresion" class="impresion"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+# Sistema de Gestión de Inventario M&M · Tienda El Manantial
+
+Aplicación web para el control de inventario, ventas en mostrador, mermas y compras de una tienda de barrio.
+Autores del análisis y diseño: **Marlon Mier y Melissa Torres**.
+
+- **Backend:** Java 21 + Spring Boot 3.5 (controladores REST que responden JSON, IC-02).
+- **Persistencia:** DAO con JDBC sobre **MySQL 8.0 o superior** (IS-01). Cantidades y pesos en `DECIMAL(10,3)` (RD-03).
+- **Vista:** HTML, CSS y JavaScript sin frameworks, servida por la misma aplicación. Es responsive: computador, tableta y celular (IU-01).
+- **Seguridad:** HTTPS obligatorio (IC-01), contraseñas con BCrypt (AS-01), la sesión expira a los 30 minutos sin actividad (AS-02) y los permisos dependen del rol (RF-02).
+
+---
+
+## 1. Requisitos para instalarla
+
+| Recurso | Versión | Para qué |
+|---|---|---|
+| Java JDK | 21 o superior | Ejecutar la aplicación |
+| Apache Maven | 3.9 o superior | Compilar (o use el JAR ya compilado) |
+| MySQL Server | 8.0 o superior | Base de datos |
+
+## 2. Instalación paso a paso
+
+```bash
+# 1) Crear la base de datos, las tablas, los disparadores y los datos de demostración (como root de MySQL)
+mysql -u root -p < database/01_esquema.sql
+mysql -u root -p < database/02_datos_iniciales.sql
+mysql -u root -p < database/00_crear_usuario.sql      # usuario mm_app que usa la aplicación
+
+# 2) Compilar
+mvn clean package
+
+# 3) Ejecutar (https://localhost:8443)
+java -jar target/inventario-mm-1.0.0.jar
+```
+
+La primera vez, la aplicación crea un certificado HTTPS autofirmado en `certificados/`. El navegador mostrará un aviso
+de "conexión no privada": acéptelo para pruebas. En producción se reemplaza por un certificado real (por ejemplo, Let's Encrypt).
+
+### Variables de configuración (opcionales)
+
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `MM_DB_URL` | `jdbc:mysql://localhost:3306/inventario_mm?...` | Conexión a MySQL |
+| `MM_DB_USUARIO` / `MM_DB_CLAVE` | `mm_app` / `mm_clave_2026` | Credenciales de MySQL |
+| `MM_PUERTO` | `8443` | Puerto web |
+| `MM_SSL` | `true` | `false` solo para pruebas locales sin HTTPS |
+| `MM_KEYSTORE` / `MM_KEYSTORE_CLAVE` | `certificados/mm-keystore.p12` | Certificado HTTPS |
+| `MM_ZONA` / `MM_ZONA_SQL` | `America/Bogota` / `-05:00` | Zona horaria de la tienda |
+
+### Usuarios de demostración
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `admin` | `Admin2026*` | ADMINISTRADOR |
+| `tendero` | `Tendero2026*` | TENDERO |
+
+Cámbielas desde el botón **Cambiar contraseña** después del primer ingreso.
+
+### Datos de demostración
+
+Las fechas de los lotes se calculan desde el día de la instalación, para que la demo siempre muestre alertas:
+la leche tiene un lote vencido (venta bloqueada) y otro que vence en 6 días; el frijol y el huevo por unidad están bajo el mínimo;
+el arroz a granel es hijo del bulto de 25 kg y el huevo por unidad es hijo del panal de 30.
+
+---
+
+## 3. Arquitectura (coincide con los diagramas de paquetes, componentes y despliegue)
+
+```
+Navegador (Vista)  --HTTPS + JSON-->  Controlador  -->  Modelo (4 paquetes)  -->  Persistencia (DAO)  -->  MySQL 8
+```
+
+| Capa / paquete UML | Código |
+|---|---|
+| **Vista** (UILogin, UIPuntoVenta, UIRegistroMerma, UICatalogoProductos, UIInventario, UIOrdenCompra, UIRecepcionMercancia, UIAlertas, UIReportes) | `src/main/resources/static/` (`js/vistas/*.js`) |
+| **Controlador** (ControlAcceso, ControlVenta + ControlPago, ControlCatalogo, ControlInventario + ControlMerma, ControlCompra + ControlRecepcion, ControlAlertas + ControlReportes) | `controlador/` |
+| **Modelo · Usuarios y Accesos** (Usuario, Rol, BitacoraAuditoria) | `modelo/usuarios/` |
+| **Modelo · Catálogo e Inventario** (Producto, Categoria, Lote, MovimientoInventario, Merma ← hereda, Alerta) | `modelo/catalogo/` |
+| **Modelo · Ventas y Recaudo** (Venta, DetalleVenta, Pago, MedioPago, EstadoVenta) | `modelo/ventas/` |
+| **Modelo · Compras y Proveedores** (Proveedor, OrdenCompra, DetalleOrdenCompra, RecepcionMercancia, NotaRechazoParcial) | `modelo/compras/` |
+| **Persistencia** (ConexionBD, UsuarioDAO, ProductoDAO, LoteDAO, MovimientoDAO, VentaDAO, OrdenCompraDAO, RecepcionDAO, AlertaDAO) | `persistencia/` |
+
+Cada paquete del Modelo expone su interfaz del diagrama de componentes mediante una clase de servicio:
+`GestionUsuarios` (IGestionUsuarios), `GestionCatalogo` + `GestionInventario` + `EvaluadorAlertas` (IGestionInventario),
+`GestionVentas` (IGestionVentas) y `GestionCompras` (IGestionCompras).
+
+---
+
+## 4. Trazabilidad de requisitos
+
+| Requisito | Dónde se cumple |
+|---|---|
+| RF-01 Autenticación | `ControlAcceso`, `GestionUsuarios.autenticar` |
+| RF-02 Restricción por rol | `@RequiereRol` + `InterceptorSeguridad`; menú por rol en `app.js`; el Tendero no ve precios de compra |
+| RF-03 Productos y categorías | `GestionCatalogo`, vista Catálogo. No se borran: se inactivan |
+| RF-04 Padre-Hijo | `GestionCatalogo.validar`: no puede ser su propio padre, factor > 0, sin padres anidados |
+| RF-05 / RF-07 Venta a granel | `GestionVentas.subtotal` = peso × precio; peso con 3 decimales (IH-01) |
+| RF-06 Vencimiento obligatorio | Cada entrada crea un `Lote` con `fecha_vencimiento NOT NULL` |
+| RF-08 Apertura de empaque | `GestionInventario.abrirEmpaquePadre`; el punto de venta lo ofrece cuando faltan unidades sueltas |
+| RF-09 Pagos | `GestionVentas.pagar`: efectivo con cambio, transferencia con referencia; comprobante imprimible |
+| RF-10 Cancelación | La venta nace PENDIENTE y no toca el stock; cancelar la deja CANCELADA |
+| RF-11 Sugerencias de compra | `GestionCompras.sugerenciasDeCompra` → crear orden de compra |
+| RF-12 Recepción y nota de rechazo | `GestionCompras.recibir` compara facturado con recibido y emite `NotaRechazoParcial` |
+| RF-13 Stock en tiempo real | Cada venta, entrada, merma o ajuste actualiza `producto.stock_actual` y el lote dentro de una transacción |
+| RF-14 Merma con tolerancia | `GestionInventario.registrarMerma`; tolerancia parametrizable entre 1 % y 3 % (por defecto 2 %) |
+| RF-15 Alertas | `EvaluadorAlertas`: stock bajo, exceso en perecederos, vencimiento a menos de 10 días, lote vencido |
+| RF-16 Bloqueo de caducados | Solo se venden lotes con vencimiento posterior a hoy (FEFO) |
+| RF-17 Reportes | Inventario, movimientos, mermas y ventas por rango de fechas; exportación CSV e impresión a PDF |
+| RN-01 Pérdida por merma | Alerta crítica si la merma del mes supera el 15 % del margen proyectado |
+| IU-03 Semáforo | Rojo / amarillo / verde en catálogo, consulta e inventario |
+| AS-05 Teclado | Punto de venta: F2 buscar, Enter agregar, F4 cobrar, F8 cancelar, F9 merma, E/T medio de pago |
+| AS-07 Bitácora | Tabla `bitacora_auditoria` con disparadores que impiden UPDATE y DELETE |
+| AS-04 Respaldos | `scripts/respaldo.sh` (Linux, cron) y `scripts/respaldo.bat` (Windows, Programador de tareas) |
+| Idioma ES/EN | Botón English/Español en la barra superior (los mensajes del servidor quedan en español) |
+
+## 5. Decisiones de interpretación
+
+1. **RF-16:** el SRS dice "vencimiento igual o superior a la fecha actual", lo que bloquearía los productos vigentes.
+   Se implementó como **vencimiento igual o anterior a hoy** (lote ya vencido), que coincide con la excepción del caso de uso
+   de venta ("Fecha Vencimiento <= Fecha Actual").
+2. **Porcentaje de merma (RF-14):** cantidad dada de baja ÷ stock del producto antes de la merma × 100.
+3. **Margen proyectado (RN-01):** (precio de venta − precio de compra) × (stock actual + unidades vendidas en el mes + unidades perdidas por merma en el mes).
+4. **Semáforo (IU-03):** rojo si el stock es 0 o hay un lote vencido; amarillo si está en o bajo el mínimo, si hay un lote a menos de 10 días de vencer o si un perecedero está en o sobre el máximo; verde en otro caso.
+5. **Pasarela de pago:** fuera del alcance de la fase 1. La transferencia se registra con su número de referencia (IS-02).
+
+## 6. Pruebas
+
+```bash
+mvn test     # reglas de negocio: subtotal, 3 decimales, enteros por unidad, caducidad
+```
