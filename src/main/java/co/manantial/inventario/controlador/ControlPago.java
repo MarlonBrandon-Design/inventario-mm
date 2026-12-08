@@ -13,7 +13,7 @@ import co.manantial.inventario.modelo.ventas.ICobrar;
 import co.manantial.inventario.modelo.ventas.MedioPago;
 import co.manantial.inventario.modelo.ventas.Venta;
 
-/** Componente "Controlador venta" (ofrece IProcesarVenta, usa ICobrar): registro del pago en efectivo o transferencia (RF-09, IS-02). */
+/** Componente "Controlador venta" (ofrece IProcesarVenta, usa ICobrar): registro del pago en efectivo o transferencia (RF-09). */
 @RestController
 @RequestMapping("/api/ventas")
 public class ControlPago {

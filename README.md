@@ -128,7 +128,7 @@ registrar un stock inicial con su fecha de vencimiento (CUS-11).
 2. **Porcentaje de merma (RF-14):** cantidad dada de baja ÷ stock del producto antes de la merma × 100.
 3. **Margen proyectado (RN-01):** (precio de venta − precio de compra) × (stock actual + unidades vendidas en el mes + unidades perdidas por merma en el mes).
 4. **Semáforo (IU-03):** rojo si el stock es 0 o hay un lote vencido; amarillo si está en o bajo el mínimo, si hay un lote a menos de 10 días de vencer o si un perecedero está en o sobre el máximo; verde en otro caso.
-5. **Pasarela de pago:** fuera del alcance de la fase 1. La transferencia se registra con su número de referencia (IS-02).
+5. **Pasarela de pago:** fuera del alcance de la fase 1. La transferencia se registra con su número de referencia (RF-09).
 
 ## 6. Pruebas
 

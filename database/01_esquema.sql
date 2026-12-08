@@ -231,7 +231,7 @@ CREATE TABLE pago (                                   -- RF-09
   monto           DECIMAL(14,2) NOT NULL,
   valor_recibido  DECIMAL(14,2) NULL,
   cambio          DECIMAL(14,2) NULL,
-  referencia      VARCHAR(60) NULL,                   -- IS-02: referencia de la transferencia
+  referencia      VARCHAR(60) NULL,                   -- RF-09: referencia de la transferencia
   fecha           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pago_venta FOREIGN KEY (venta_id) REFERENCES venta(id)
 ) ENGINE=InnoDB;
