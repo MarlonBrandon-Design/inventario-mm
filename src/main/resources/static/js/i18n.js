@@ -1,4 +1,5 @@
 // Interfaz en espanol e ingles (restriccion de idioma del SRS, seccion 2.4)
+import { FRASES, PATRONES } from './frases-en.js';
 const TEXTOS = {
   es: {
     usuario: 'Usuario', contrasena: 'Contraseña', ingresar: 'Ingresar', salir: 'Salir', cambiarClave: 'Cambiar contraseña',
@@ -78,4 +79,52 @@ export function aplicarTextos(raiz = document) {
     const txt = el.querySelector('.idioma-txt');
     (txt || el).textContent = t('idiomaOtro');
   });
+}
+
+// --- Frases de las vistas (frases-en.js) ---
+const norm = x => x.replace(/\s+/g, ' ').trim();
+const FRASES_N = Object.fromEntries(Object.entries(FRASES).map(([k, v]) => [norm(k), v]));
+
+/** Devuelve el texto en el idioma activo; si no hay traduccion lo deja igual. */
+export function traducirTexto(texto) {
+  if (idioma !== 'en' || !texto) return texto;
+  const n = norm(texto);
+  if (!n) return texto;
+  if (FRASES_N[n]) return FRASES_N[n];
+  for (const [re, rep] of PATRONES) if (re.test(n)) return n.replace(re, rep);
+  return texto;
+}
+
+const ATRIBUTOS = ['placeholder', 'title', 'aria-label'];
+
+/** Traduce los textos y atributos visibles de un elemento (y sus hijos). */
+export function traducirArbol(raiz) {
+  if (idioma !== 'en' || !raiz) return;
+  if (raiz.nodeType === Node.TEXT_NODE) { traducirNodo(raiz); return; }
+  if (raiz.nodeType !== Node.ELEMENT_NODE || raiz.closest('script,style')) return;
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) traducirNodo(n);
+  [raiz, ...raiz.querySelectorAll('[placeholder],[title],[aria-label]')].forEach(el => ATRIBUTOS.forEach(a => {
+    const v = el.getAttribute && el.getAttribute(a);
+    if (v) { const tr = traducirTexto(v); if (tr !== v) el.setAttribute(a, tr); }
+  }));
+}
+
+function traducirNodo(n) {
+  const v = n.nodeValue;
+  if (!v || !/[a-záéíóúñ]/i.test(v)) return;
+  const tr = traducirTexto(v);
+  if (tr !== v) {
+    const ini = v.match(/^\s*/)[0], fin = v.match(/\s*$/)[0];
+    n.nodeValue = ini + tr + fin;
+  }
+}
+
+/** Traduce automaticamente todo lo que las vistas agreguen a la pagina (contenido, ventanas y avisos). */
+export function observarTraduccion() {
+  new MutationObserver(cambios => {
+    if (idioma !== 'en') return;
+    for (const c of cambios) c.addedNodes.forEach(traducirArbol);
+  }).observe(document.body, { childList: true, subtree: true });
 }

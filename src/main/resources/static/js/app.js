@@ -1,6 +1,6 @@
 // Vista (capa de presentacion): enrutador y paneles segun rol (IU-02, RF-02)
 import { api, post, cuandoExpire } from './api.js';
-import { t, aplicarTextos, alternarIdioma } from './i18n.js';
+import { t, aplicarTextos, alternarIdioma, idiomaActual, observarTraduccion, traducirArbol } from './i18n.js';
 import { abrirModal, cerrarModal, modalAbierto, aviso, mostrarError, esc, leerFormulario } from './ui.js';
 import { iniciarLogin, mostrarLogin } from './vistas/UIlogin.js';
 import { icono } from './iconos.js';
@@ -79,6 +79,7 @@ async function navegar() {
   abrirMenu(false);
   document.getElementById('miga-grupo').textContent = t(ruta.grupo);
   document.getElementById('miga-pagina').textContent = t(ETIQUETA[clave] || clave);
+  document.getElementById('fecha-hoy').textContent = new Date().toLocaleDateString(idiomaActual() === 'en' ? 'en-US' : 'es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   const cont = document.getElementById('contenido');
   cont.innerHTML = `<p class="sub">${t('cargando')}</p>`;
   try {
@@ -86,6 +87,8 @@ async function navegar() {
     const limpieza = await modulo.render(cont, { usuario: estado.usuario, esAdmin: estado.usuario.rol === 'ADMINISTRADOR' });
     if (typeof limpieza === 'function') estado.limpieza = limpieza;
     armarEncabezado(cont, ruta);
+    traducirArbol(cont);
+    traducirArbol(document.querySelector('.barra'));
   } catch (e) {
     if (e.estado !== 401) { cont.innerHTML = `<div class="mensaje error">${esc(e.message)}</div>`; }
   }
@@ -110,7 +113,7 @@ function mostrarApp() {
   document.getElementById('usuario-actual').textContent = u.nombreCompleto;
   document.getElementById('rol-actual').dataset.t = u.rol === 'ADMINISTRADOR' ? 'administrador' : 'tendero';
   document.getElementById('avatar').textContent = u.nombreCompleto.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
-  document.getElementById('fecha-hoy').textContent = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+
   aplicarTextos();
   navegar();
 }
@@ -161,6 +164,7 @@ window.addEventListener('hashchange', navegar);
 setInterval(actualizarCampana, 120000);
 
 pintarIconos();
+observarTraduccion();
 
 (async function iniciar() {
   try {
