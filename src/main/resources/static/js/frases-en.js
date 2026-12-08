@@ -92,6 +92,8 @@ export const FRASES = {
   'Dias antes del vencimiento para alertar (RF-15)': 'Days before expiry to alert (RF-15)',
   'Porcentaje del margen proyectado que dispara alerta critica (RN-01)': 'Percentage of projected margin that triggers a critical alert (RN-01)',
   'Tolerancia de merma por registro, entre 1% y 3% (RF-14)': 'Shrinkage tolerance per record, between 1% and 3% (RF-14)',
+  'Nueva orden': 'New order', 'Nueva orden de compra': 'New purchase order', 'Agregar producto': 'Add product',
+  'Observaciones (opcional)': 'Notes (optional)', 'Busque los productos que quiere pedir y agréguelos a la orden.': 'Search for the products you want to order and add them.',
   'Aceptar': 'OK', 'Menú': 'Menu', 'Alertas': 'Alerts', 'Categoría': 'Category', 'Código': 'Code', 'Cantidad': 'Quantity', 'Causa': 'Cause',
   'Fecha': 'Date', 'Precio': 'Price', 'Unidad': 'Unit', 'Usuario': 'User', 'Estado': 'Status', 'Costo': 'Cost', 'Nombre': 'Name',
   'Productos': 'Products', 'Acciones': 'Actions', 'Lote': 'Batch', 'Lotes': 'Batches',
@@ -106,6 +108,7 @@ export const FRASES = {
 export const PATRONES = [
   [/^(\d+) producto\(s\)$/, '$1 item(s)'],
   [/^(\d+) productos$/, '$1 items'],
+  [/^(\d+) producto\(s\) · Total: (.+)$/, '$1 item(s) · Total: $2'],
   [/^(\d+) disponibles$/, '$1 available'],
   [/^(.+) en stock$/, '$1 in stock'],
   [/^· stock actual (.+)$/, '· current stock $1'],
