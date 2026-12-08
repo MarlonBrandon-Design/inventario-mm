@@ -3,38 +3,41 @@ import { get, post } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, pesos, cant, unidad, aviso, mostrarError, abrirModal, cerrarModal, modalAbierto, confirmar, imprimir } from '../ui.js';
 import { abrirMerma } from './UIRegistroMerma.js';
+import { icono } from '../iconos.js';
 
 export async function render(cont, ctx) {
   let carrito = [];          // { productoId, nombre, codigo, unidadMedida, esFraccionado, cantidad, precioUnitario, subtotal }
   let seleccionado = null;   // producto elegido para agregar
   let resultados = [];
   let ventaPendiente = null; // venta creada en estado PENDIENTE esperando pago
+  let mosaico = [];          // productos mostrados como botones
 
   cont.innerHTML = `
     <h1>${t('pos')}</h1>
-    <p class="sub">Digite el código del producto y presione Enter, o busque por nombre. Para productos a granel digite el peso que muestra la báscula (3 decimales).</p>
+    <p class="sub">Escanee o digite el código y presione Enter, busque por nombre o toque un producto. A granel: digite el peso de la báscula (3 decimales).</p>
     <div class="pos">
       <div>
         <div class="tarjeta pos-buscar">
           <label><span>${t('buscarProducto')} <kbd>F2</kbd></span>
-            <input id="pos-buscar" autocomplete="off" inputmode="search" placeholder="7701001000028 · arroz"></label>
+            <div class="campo-icono">${icono('scan-barcode')}<input id="pos-buscar" autocomplete="off" inputmode="search" placeholder="7701001000028 · arroz"></div></label>
           <div id="pos-resultados" class="resultados"></div>
           <div id="pos-seleccion"></div>
           <div id="pos-mensaje"></div>
         </div>
-        <h2>Detalle de la venta</h2>
-        <div id="pos-carrito"></div>
+        <div class="pos-seccion"><h2>${t('productosFrecuentes')}</h2><small class="sub" id="pos-n"></small></div>
+        <div id="pos-mosaico" class="mosaico"></div>
+        <div class="atajos"><span>${icono('keyboard')}</span><span><kbd>F2</kbd> buscar</span><span><kbd>Enter</kbd> agregar</span><span><kbd>F4</kbd> cobrar</span>
+          <span><kbd>F8</kbd> cancelar</span><span><kbd>F9</kbd> merma</span><span><kbd>Esc</kbd> cerrar</span></div>
       </div>
-      <aside>
-        <div class="total-caja"><small>${t('total')}</small><strong id="pos-total">${pesos(0)}</strong>
-          <small id="pos-items">0 productos</small></div>
-        <div class="rejilla" style="margin-top:12px">
-          <button class="btn primario grande" id="pos-cobrar" disabled>${t('cobrar')} <kbd>F4</kbd></button>
+      <aside class="tiquete">
+        <div class="tiquete-cab"><h3>${icono('receipt')} ${t('ventaActual')}</h3><small class="sub" id="pos-items">0 productos</small></div>
+        <div class="tiquete-lineas" id="pos-carrito"></div>
+        <div class="total-caja"><small>${t('total')}</small><strong id="pos-total">${pesos(0)}</strong></div>
+        <div class="tiquete-acciones">
+          <button class="btn primario grande" id="pos-cobrar" disabled>${icono('banknote')} ${t('cobrar')} <kbd>F4</kbd></button>
           <button class="btn secundario" id="pos-vaciar">${t('cancelarVenta')} <kbd>F8</kbd></button>
           <button class="btn secundario" id="pos-merma">${t('merma')} <kbd>F9</kbd></button>
         </div>
-        <div class="atajos"><span><kbd>F2</kbd> buscar</span><span><kbd>Enter</kbd> agregar</span><span><kbd>F4</kbd> cobrar</span>
-          <span><kbd>F8</kbd> cancelar</span><span><kbd>F9</kbd> merma</span><span><kbd>Esc</kbd> cerrar</span></div>
       </aside>
     </div>`;
 
@@ -47,14 +50,35 @@ export async function render(cont, ctx) {
     $('#pos-total').textContent = pesos(total);
     $('#pos-items').textContent = `${carrito.length} producto(s)`;
     $('#pos-cobrar').disabled = carrito.length === 0;
-    if (!carrito.length) { $('#pos-carrito').innerHTML = `<div class="tarjeta vacio">${t('carritoVacio')}</div>`; return; }
-    $('#pos-carrito').innerHTML = `<div class="tabla-env"><table><thead><tr><th>Producto</th><th class="num">${t('cantidad')}</th>
-      <th class="num">${t('precio')}</th><th class="num">${t('subtotal')}</th><th></th></tr></thead><tbody>
-      ${carrito.map((l, i) => `<tr><td>${esc(l.nombre)}<br><small class="sub">${esc(l.codigo)}</small></td>
-        <td class="num">${cant(l.cantidad)} ${unidad(l.unidadMedida)}</td><td class="num">${pesos(l.precioUnitario)}</td>
-        <td class="num"><strong>${pesos(l.subtotal)}</strong></td>
-        <td><button class="btn enlace" data-quitar="${i}" aria-label="${t('quitar')}">✕</button></td></tr>`).join('')}
-      </tbody></table></div>`;
+    if (!carrito.length) {
+      $('#pos-carrito').innerHTML = `<div class="tiquete-vacio">${icono('shopping-basket')}<span>${t('carritoVacio')}</span></div>`;
+      return;
+    }
+    $('#pos-carrito').innerHTML = carrito.map((l, i) => `<div class="linea">
+        <strong>${esc(l.nombre)}</strong>
+        <span class="importe">${pesos(l.subtotal)}</span>
+        <button class="btn enlace" data-quitar="${i}" aria-label="${t('quitar')}" title="${t('quitar')}">${icono('x')}</button>
+        <small>${cant(l.cantidad)} ${unidad(l.unidadMedida)} × ${pesos(l.precioUnitario)}</small></div>`).join('');
+    const ult = $('#pos-carrito').lastElementChild;
+    if (ult) ult.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Mosaico de productos para elegir con un toque (tableta, IU-01). */
+  async function pintarMosaico() {
+    try {
+      const lista = await get('/catalogo/productos?q=');
+      mosaico = lista.filter(r => r.producto.activo !== false);
+      $('#pos-n').textContent = `${mosaico.length} disponibles`;
+      $('#pos-mosaico').innerHTML = mosaico.map((r, i) => {
+        const p = r.producto;
+        return `<button class="producto-tile" data-tile="${i}" title="${esc(r.motivoEstado || '')}">
+          <span class="estado-punto ${esc(r.estado)}"></span>
+          <small class="cat">${esc(p.categoriaNombre || '')}</small>
+          <strong>${esc(p.nombre)}</strong>
+          <span class="precio">${pesos(p.precioVenta)} <small>/ ${unidad(p.unidadMedida)}</small></span>
+          <small class="stock">${cant(p.stockActual)} ${unidad(p.unidadMedida)} en stock</small></button>`;
+      }).join('');
+    } catch { /* el mosaico es una ayuda; si falla, la busqueda sigue funcionando */ }
   }
 
   function pintarResultados() {
@@ -79,7 +103,7 @@ export async function render(cont, ctx) {
           <input class="cantidad" id="pos-cantidad" type="number" inputmode="decimal" min="${granel ? '0.001' : '1'}"
             step="${granel ? '0.001' : '1'}" value="${granel ? '' : '1'}" placeholder="${granel ? '0.000' : '1'}"></label>
         <div><small class="sub">${t('subtotal')}</small><div id="pos-sub" style="font-size:1.3rem;font-weight:700">${pesos(granel ? 0 : p.precioVenta)}</div></div>
-        <button class="btn primario grande" id="pos-agregar">${t('agregar')} ⏎</button>
+        <button class="btn primario grande" id="pos-agregar">${icono('plus')} ${t('agregar')} ⏎</button>
       </div></div>`;
     const campo = $('#pos-cantidad');
     campo.addEventListener('input', () => {
@@ -160,8 +184,8 @@ export async function render(cont, ctx) {
     const total = Number(ventaPendiente.total);
     const m = abrirModal(`<div id="pago-caja"><h3>${t('cobrar')} · venta #${ventaPendiente.id}</h3>
       <div class="total-caja" style="margin-bottom:12px"><small>${t('total')}</small><strong>${pesos(total)}</strong></div>
-      <div class="medios"><button class="btn secundario activo" data-medio="EFECTIVO">${t('efectivo')} <kbd>E</kbd></button>
-        <button class="btn secundario" data-medio="TRANSFERENCIA">${t('transferencia')} <kbd>T</kbd></button></div>
+      <div class="medios"><button class="btn secundario activo" data-medio="EFECTIVO">${icono('banknote')} ${t('efectivo')} <kbd>E</kbd></button>
+        <button class="btn secundario" data-medio="TRANSFERENCIA">${icono('landmark')} ${t('transferencia')} <kbd>T</kbd></button></div>
       <form id="form-pago" class="rejilla" style="margin-top:12px">
         <div id="campo-efectivo"><label>${t('recibido')}<input type="number" name="valorRecibido" min="0" step="50" inputmode="numeric" autofocus></label>
           <p>${t('cambio')}: <span class="cambio" id="cambio">${pesos(0)}</span></p>
@@ -226,6 +250,8 @@ export async function render(cont, ctx) {
     if (q) { carrito.splice(Number(q.dataset.quitar), 1); pintarCarrito(); buscador.focus(); }
     const e = ev.target.closest('[data-elegir]');
     if (e) elegir(resultados[Number(e.dataset.elegir)].producto);
+    const tile = ev.target.closest('[data-tile]');
+    if (tile) { elegir(mosaico[Number(tile.dataset.tile)].producto); $('.pos-buscar').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   });
   $('#pos-cobrar').onclick = cobrar;
   $('#pos-vaciar').onclick = vaciar;
@@ -239,6 +265,7 @@ export async function render(cont, ctx) {
   };
   document.addEventListener('keydown', teclas);
   pintarCarrito();
+  pintarMosaico();
   buscador.focus();
   return () => document.removeEventListener('keydown', teclas);
 }
@@ -246,7 +273,7 @@ export async function render(cont, ctx) {
 /** Comprobante digital / fisico no fiscal (RF-09, IH-03). */
 export function mostrarComprobante(v, ctx) {
   const recibo = reciboHtml(v);
-  const m = abrirModal(`<h3>✔ ${t('ventaCompletada')}</h3>${recibo}
+  const m = abrirModal(`<h3 style="display:flex;gap:8px;align-items:center;color:var(--ok)">${icono('circle-check')} ${t('ventaCompletada')}</h3>${recibo}
     <div class="acciones"><button class="btn secundario" id="imp">${t('imprimir')}</button>
     <button class="btn primario" data-cerrar autofocus>${t('nuevaVenta')} ⏎</button></div>`);
   m.querySelector('#imp').onclick = () => imprimir(recibo);

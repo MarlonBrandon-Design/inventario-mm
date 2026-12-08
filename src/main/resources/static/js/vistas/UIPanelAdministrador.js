@@ -2,28 +2,51 @@
 import { get } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, pesos, fecha } from '../ui.js';
+import { icono } from '../iconos.js';
 
-export async function render(cont) {
+const NOMBRES = { STOCK_BAJO: 'Stock bajo', STOCK_EXCESO: 'Exceso de stock', PROXIMO_VENCER: 'Próximo a vencer', LOTE_VENCIDO: 'Lote vencido',
+  MERMA_TOLERANCIA: 'Merma fuera de tolerancia', MERMA_CRITICA: 'Pérdida crítica por merma' };
+
+function saludo() {
+  const h = new Date().getHours();
+  return t(h < 12 ? 'buenosDias' : h < 19 ? 'buenasTardes' : 'buenasNoches');
+}
+
+export async function render(cont, ctx) {
   const d = await get('/panel');
   const dias = d.ventasUltimos7Dias || [];
   const max = Math.max(1, ...dias.map(x => Number(x.total)));
-  cont.innerHTML = `<h1>${t('panel')}</h1><p class="sub">Resumen del día y del mes en curso.</p>
+  const nombre = (ctx.usuario.nombreCompleto || '').split(' ')[0];
+  const kpi = (clase, ico, etiqueta, valor, extra = '') =>
+    `<div class="tarjeta kpi ${clase}"><span class="kpi-ico">${icono(ico)}</span><small>${etiqueta}</small><strong>${valor}</strong>${extra}</div>`;
+  cont.innerHTML = `
+    <div class="saludo">
+      <div><h1>${saludo()}, ${esc(nombre)}</h1><p class="sub">Así va la tienda hoy y en lo que lleva el mes.</p></div>
+      <div class="atajos-rapidos" style="margin:0">
+        <a class="btn acento" href="#/pos">${icono('shopping-cart')} Nueva venta</a>
+        <a class="btn secundario" href="#/recepcion">${icono('truck')} Registrar entrada</a>
+        <a class="btn secundario" href="#/compras">${icono('clipboard-list')} Pedir a proveedores</a>
+      </div>
+    </div>
     <div class="rejilla k4">
-      <div class="tarjeta kpi"><small>Ventas de hoy</small><strong>${pesos(d.total_hoy)}</strong><small>${d.ventas_hoy} venta(s)</small></div>
-      <div class="tarjeta kpi"><small>Efectivo / transferencias hoy</small><strong style="font-size:1.1rem">${pesos(d.efectivo_hoy)} · ${pesos(d.transferencia_hoy)}</strong></div>
-      <div class="tarjeta kpi"><small>Ventas del mes</small><strong>${pesos(d.total_mes)}</strong></div>
-      <div class="tarjeta kpi"><small>Pérdida por merma del mes</small><strong style="color:var(--rojo)">${pesos(d.merma_mes)}</strong></div>
-      <div class="tarjeta kpi"><small>Valor del inventario (costo)</small><strong>${pesos(d.valor_inventario)}</strong></div>
-      <div class="tarjeta kpi"><small>Productos en o bajo el mínimo</small><strong>${d.productos_bajo_minimo}</strong><a href="#/compras">Ver sugerencias de compra</a></div>
-      <div class="tarjeta kpi"><small>Alertas pendientes</small><strong>${d.alertas_pendientes}</strong><a href="#/alertas">Ver alertas</a></div>
+      ${kpi('destacado', 'banknote', 'Ventas de hoy', pesos(d.total_hoy), `<small>${d.ventas_hoy} venta(s) · efectivo ${pesos(d.efectivo_hoy)} · transf. ${pesos(d.transferencia_hoy)}</small>`)}
+      ${kpi('', 'trending-up', 'Ventas del mes', pesos(d.total_mes))}
+      ${kpi('', 'warehouse', 'Valor del inventario (costo)', pesos(d.valor_inventario))}
+      ${kpi('rojo', 'package-minus', 'Pérdida por merma del mes', pesos(d.merma_mes))}
     </div>
     <div class="rejilla f2" style="margin-top:14px">
-      <div class="tarjeta"><h3>Ventas últimos 7 días</h3>
+      ${kpi('mango', 'shopping-basket', 'Productos en o bajo el mínimo', d.productos_bajo_minimo,
+        `<a href="#/compras">Ver sugerencias de compra ${icono('arrow-right')}</a>`)}
+      ${kpi('mango', 'triangle-alert', 'Alertas pendientes', d.alertas_pendientes, `<a href="#/alertas">Revisar alertas ${icono('arrow-right')}</a>`)}
+    </div>
+    <div class="rejilla" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+      <div class="tarjeta"><h3>${icono('chart-column')} Ventas de los últimos 7 días</h3>
         ${dias.length ? `<div class="barras">${dias.map(x => `<div title="${pesos(x.total)}"><small>${pesos(x.total)}</small>
-          <span class="b" style="height:${Math.round(Number(x.total) / max * 100)}%"></span>${esc(String(x.dia).slice(5))}</div>`).join('')}</div>`
-          : `<p class="sub">${t('sinDatos')}</p>`}</div>
-      <div class="tarjeta"><h3>Alertas recientes</h3>
-        ${(d.alertas || []).map(a => `<div class="alerta-linea"><span class="chip ${a.nivel}">${esc(a.tipo.replace('_', ' '))}</span>
-          <p>${esc(a.mensaje)}<br><small>${fecha(a.fecha)}</small></p></div>`).join('') || `<p class="sub">Sin alertas pendientes.</p>`}</div>
+          <span class="b" style="height:${Math.max(2, Math.round(Number(x.total) / max * 82))}%"></span>${esc(String(x.dia).slice(5))}</div>`).join('')}</div>`
+          : `<div class="vacio-grande">${icono('chart-column')}<span>${t('sinDatos')}</span></div>`}</div>
+      <div class="tarjeta"><h3>${icono('bell')} Alertas recientes</h3>
+        ${(d.alertas || []).map(a => `<div class="alerta-linea ${a.nivel}"><span class="chip ${a.nivel}">${esc(NOMBRES[a.tipo] || a.tipo)}</span>
+          <p>${esc(a.mensaje)}<br><small>${fecha(a.fecha)}</small></p></div>`).join('')
+          || `<div class="vacio-grande">${icono('circle-check')}<span>Sin alertas pendientes.</span></div>`}</div>
     </div>`;
 }

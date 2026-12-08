@@ -94,3 +94,10 @@ export function imprimir(html) {
   window.print();
   setTimeout(() => { zona.innerHTML = ''; }, 500);
 }
+
+/** Barra de stock frente al maximo, con el color del semaforo (IU-03). */
+export function medidor(stock, minimo, maximo, estado = 'VERDE', texto = '') {
+  const tope = Math.max(Number(maximo) || 0, Number(minimo) * 2 || 0, Number(stock) || 0, 1);
+  const pct = Math.max(2, Math.min(100, Math.round(Number(stock || 0) / tope * 100)));
+  return `<span class="medidor"><span>${esc(texto)}</span><span class="pista"><i class="${esc(estado)}" style="width:${pct}%"></i></span></span>`;
+}

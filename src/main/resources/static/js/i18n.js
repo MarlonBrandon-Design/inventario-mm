@@ -20,6 +20,11 @@ const TEXTOS = {
     abrirEmpaque: 'Abrir empaque', documento: 'N.º factura o remisión', facturada: 'Facturada', recibida: 'Recibida', costo: 'Costo unitario',
     vencimiento: 'Fecha de vencimiento', lote: 'Lote', motivo: 'Motivo', sugerencias: 'Sugerencias de compra', ordenes: 'Órdenes de compra',
     proveedores: 'Proveedores', recepciones: 'Recepciones', crearOrden: 'Crear orden', enviar: 'Marcar enviada', categorias: 'Categorías',
+    bienvenido: 'Bienvenido', loginSub: 'Ingrese con su usuario de la tienda.', loginTitulo1: 'Cada gramo,', loginTitulo2: 'en su lugar.',
+    loginTexto: 'Ventas por peso, lotes con vencimiento, mermas y compras de la tienda en un solo lugar, en tiempo real.',
+    loginPunto1: 'Venta a granel con 3 decimales', loginPunto2: 'Alertas de vencimiento y stock mínimo', loginPunto3: 'Pedidos y recepción de proveedores',
+    clave: 'Clave', administrador: 'Administrador', tendero: 'Tendero', productosFrecuentes: 'Productos', ventaActual: 'Venta actual',
+    buenosDias: 'Buenos días', buenasTardes: 'Buenas tardes', buenasNoches: 'Buenas noches',
     productos: 'Productos', sesionExpirada: 'Su sesión expiró. Ingrese de nuevo.', guardado: 'Guardado correctamente.'
   },
   en: {
@@ -42,6 +47,11 @@ const TEXTOS = {
     abrirEmpaque: 'Open pack', documento: 'Invoice / delivery note #', facturada: 'Invoiced', recibida: 'Received', costo: 'Unit cost',
     vencimiento: 'Expiry date', lote: 'Batch', motivo: 'Reason', sugerencias: 'Purchase suggestions', ordenes: 'Purchase orders',
     proveedores: 'Suppliers', recepciones: 'Receipts', crearOrden: 'Create order', enviar: 'Mark sent', categorias: 'Categories',
+    bienvenido: 'Welcome', loginSub: 'Sign in with your store account.', loginTitulo1: 'Every gram,', loginTitulo2: 'in its place.',
+    loginTexto: 'Sales by weight, batches with expiry dates, shrinkage and purchasing for the store in one place, in real time.',
+    loginPunto1: 'Bulk sales with 3 decimals', loginPunto2: 'Expiry and minimum-stock alerts', loginPunto3: 'Supplier orders and receiving',
+    clave: 'Password', administrador: 'Administrator', tendero: 'Shopkeeper', productosFrecuentes: 'Products', ventaActual: 'Current sale',
+    buenosDias: 'Good morning', buenasTardes: 'Good afternoon', buenasNoches: 'Good evening',
     productos: 'Products', sesionExpirada: 'Your session expired. Please sign in again.', guardado: 'Saved.'
   }
 };
@@ -64,5 +74,8 @@ export function alternarIdioma() {
 export function aplicarTextos(raiz = document) {
   document.documentElement.lang = idioma;
   raiz.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
-  raiz.querySelectorAll('[data-accion="idioma"]').forEach(el => { el.textContent = t('idiomaOtro'); });
+  raiz.querySelectorAll('[data-accion="idioma"]').forEach(el => {
+    const txt = el.querySelector('.idioma-txt');
+    (txt || el).textContent = t('idiomaOtro');
+  });
 }

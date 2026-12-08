@@ -1,7 +1,7 @@
 // UIInventario: CU Consultar stock, lotes, movimientos (RF-13) y ajustes manuales (AS-07)
 import { get, post } from '../api.js';
 import { t } from '../i18n.js';
-import { esc, pesos, cant, unidad, fecha, hoyISO, chipEstado, tabla, abrirModal, cerrarModal, aviso, leerFormulario } from '../ui.js';
+import { esc, pesos, cant, unidad, fecha, hoyISO, chipEstado, tabla, abrirModal, cerrarModal, aviso, leerFormulario, medidor } from '../ui.js';
 
 const TIPOS = { ENTRADA: 'Entrada', SALIDA_VENTA: 'Venta', MERMA: 'Merma', AJUSTE_POSITIVO: 'Ajuste +', AJUSTE_NEGATIVO: 'Ajuste −',
   APERTURA_PADRE: 'Apertura (padre)', APERTURA_HIJO: 'Apertura (hijo)' };
@@ -27,7 +27,7 @@ async function existencias(v) {
     v.querySelector('#lista').innerHTML = tabla([
       { t: t('estado'), html: r => chipEstado(r.estado, r.motivoEstado) },
       { t: t('nombre'), html: r => `${esc(r.producto.nombre)}<br><small class="sub">${esc(r.producto.codigo)} · ${esc(r.motivoEstado)}</small>` },
-      { t: t('stock'), num: true, v: r => `${cant(r.producto.stockActual)} ${unidad(r.producto.unidadMedida)}` },
+      { t: t('stock'), num: true, html: r => medidor(r.producto.stockActual, r.producto.stockMinimo, r.producto.stockMaximo, r.estado, `${cant(r.producto.stockActual)} ${unidad(r.producto.unidadMedida)}`) },
       { t: 'Mín / Máx', num: true, v: r => `${cant(r.producto.stockMinimo)} / ${cant(r.producto.stockMaximo)}` },
       { t: t('vence'), v: r => r.proximoVencimiento || '' },
       { t: 'Valor (costo)', num: true, v: r => pesos(Number(r.producto.stockActual) * Number(r.producto.precioCompra)) },

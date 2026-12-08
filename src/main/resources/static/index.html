@@ -4,37 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inventario M&amp;M · Tienda El Manantial</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f6f5c'/><text x='16' y='22' font-size='15' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'>M</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b7a80'/><text x='16' y='22' font-size='15' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'>M</text></svg>">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <!-- UIlogin -->
   <section id="pantalla-login" class="login" hidden>
-    <form id="form-login" class="login-caja" autocomplete="on">
-      <div class="marca"><span class="logo">M&amp;M</span><div><strong>Inventario M&amp;M</strong><small>Tienda El Manantial</small></div></div>
-      <label><span data-t="usuario">Usuario</span><input name="usuario" autocomplete="username" required autofocus></label>
-      <label><span data-t="contrasena">Contraseña</span><input name="clave" type="password" autocomplete="current-password" required></label>
-      <p class="error" id="login-error" role="alert"></p>
-      <button class="btn primario" type="submit" data-t="ingresar">Ingresar</button>
-      <button class="btn enlace idioma" type="button" data-accion="idioma">English</button>
-    </form>
+    <div class="login-arte">
+      <div class="marca"><span class="logo" data-icono="droplet"></span><div><strong>Inventario M&amp;M</strong><small>Tienda El Manantial</small></div></div>
+      <div>
+        <h2><span data-t="loginTitulo1">Cada gramo,</span> <em data-t="loginTitulo2">en su lugar.</em></h2>
+        <p data-t="loginTexto">Ventas por peso, lotes con vencimiento, mermas y compras de la tienda en un solo lugar, en tiempo real.</p>
+        <ul>
+          <li><span data-icono="scale"></span><span data-t="loginPunto1">Venta a granel con 3 decimales</span></li>
+          <li><span data-icono="calendar"></span><span data-t="loginPunto2">Alertas de vencimiento y stock mínimo</span></li>
+          <li><span data-icono="truck"></span><span data-t="loginPunto3">Pedidos y recepción de proveedores</span></li>
+        </ul>
+      </div>
+      <svg class="login-ondas" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 120 C 150 60, 300 180, 450 120 S 700 60, 800 110 L800 300 L0 300 Z" fill="#173339"/>
+        <path d="M0 170 C 170 120, 320 230, 480 170 S 700 120, 800 160 L800 300 L0 300 Z" fill="#0b7a80" opacity=".55"/>
+        <path d="M0 220 C 180 180, 340 270, 500 220 S 710 190, 800 215 L800 300 L0 300 Z" fill="#ef9f32" opacity=".85"/>
+      </svg>
+    </div>
+    <div class="login-form">
+      <form id="form-login" class="login-caja" autocomplete="on">
+        <div>
+          <h1 data-t="bienvenido">Bienvenido</h1>
+          <p class="sub" data-t="loginSub">Ingrese con su usuario de la tienda.</p>
+        </div>
+        <label><span data-t="usuario">Usuario</span><input name="usuario" autocomplete="username" required autofocus></label>
+        <label><span data-t="contrasena">Contraseña</span><input name="clave" type="password" autocomplete="current-password" required></label>
+        <p class="error" id="login-error" role="alert"></p>
+        <button class="btn primario" type="submit"><span data-t="ingresar">Ingresar</span><span data-icono="arrow-right"></span></button>
+        <div class="login-pie"><span>MIER Y TORRES · 2026</span><button class="btn enlace idioma" type="button" data-accion="idioma">English</button></div>
+      </form>
+    </div>
   </section>
 
   <!-- Aplicacion -->
   <div id="pantalla-app" class="app" hidden>
-    <header class="barra">
-      <button class="btn icono menu-movil" data-accion="menu" aria-label="Menú">☰</button>
-      <div class="marca"><span class="logo">M&amp;M</span><strong>Inventario M&amp;M</strong></div>
-      <div class="barra-der">
-        <a href="#/alertas" class="campana" id="campana" hidden title="Alertas">🔔<span id="campana-n"></span></a>
-        <button class="btn enlace idioma" data-accion="idioma">English</button>
-        <span class="usuario-actual" id="usuario-actual"></span>
-        <button class="btn secundario peq" data-accion="clave" data-t="cambiarClave">Cambiar contraseña</button>
-        <button class="btn secundario peq" data-accion="salir" data-t="salir">Salir</button>
+    <aside id="lateral" class="lateral">
+      <div class="marca"><span class="logo" data-icono="droplet"></span><div><strong>Inventario M&amp;M</strong><small>Tienda El Manantial</small></div></div>
+      <nav id="menu" class="menu"></nav>
+      <div class="perfil">
+        <span class="avatar" id="avatar"></span>
+        <div><strong id="usuario-actual"></strong><small id="rol-actual"></small></div>
+        <div class="perfil-acciones">
+          <button class="btn" data-accion="clave"><span data-icono="key-round"></span><span data-t="clave">Clave</span></button>
+          <button class="btn" data-accion="salir"><span data-icono="log-out"></span><span data-t="salir">Salir</span></button>
+        </div>
       </div>
-    </header>
-    <nav id="menu" class="menu"></nav>
-    <main id="contenido" class="contenido" tabindex="-1"></main>
+    </aside>
+    <div id="velo" class="velo" data-accion="menu"></div>
+    <div class="trabajo">
+      <header class="barra">
+        <div class="miga">
+          <button class="btn secundario peq menu-movil" data-accion="menu" aria-label="Menú"><span data-icono="menu"></span></button>
+          <span id="miga-grupo"></span><span>/</span><strong id="miga-pagina"></strong>
+        </div>
+        <div class="barra-der">
+          <span class="fecha-hoy"><span data-icono="calendar"></span><span id="fecha-hoy"></span></span>
+          <button class="btn idioma" data-accion="idioma"><span data-icono="languages"></span><span class="idioma-txt">English</span></button>
+          <a href="#/alertas" class="campana" id="campana" hidden title="Alertas"><span data-icono="bell"></span><span id="campana-n"></span></a>
+        </div>
+      </header>
+      <main id="contenido" class="contenido" tabindex="-1"></main>
+    </div>
   </div>
 
   <div id="modal-fondo" class="modal-fondo" hidden><div id="modal" class="modal" role="dialog" aria-modal="true"></div></div>

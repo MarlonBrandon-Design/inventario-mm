@@ -15,7 +15,7 @@ export async function render(cont) {
     <div class="tarjeta" id="lista"></div>`;
   const cargar = async () => {
     const lista = await get('/alertas?pendientes=' + pendientes);
-    cont.querySelector('#lista').innerHTML = lista.map(a => `<div class="alerta-linea">
+    cont.querySelector('#lista').innerHTML = lista.map(a => `<div class="alerta-linea ${a.nivel}">
       <span class="chip ${a.nivel}">${esc(NOMBRES[a.tipo] || a.tipo)}</span>
       <p>${esc(a.mensaje)}<br><small>${fecha(a.fecha)}${a.leida ? ' · leída' : ''}</small></p>
       ${a.leida ? '' : `<button class="btn secundario peq" data-at="${a.id}">${t('leida')}</button>`}</div>`).join('')
